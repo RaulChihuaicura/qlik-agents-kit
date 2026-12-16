@@ -1,0 +1,11 @@
+{
+  "name": "qlik-agents-kit",
+  "owner": { "name": "qlik-agents-kit contributors" },
+  "plugins": [
+    {
+      "name": "qlik-agents-kit",
+      "source": "./",
+      "description": "Kit de agentes y herramientas para trabajo Qlik de solo lectura."
+    }
+  ]
+}

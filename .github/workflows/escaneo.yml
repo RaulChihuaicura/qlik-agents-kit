@@ -1,0 +1,29 @@
+name: Escaneo de credenciales
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  escaneo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Autotest del escáner
+        run: python -m herramientas.escanear_credenciales --autotest
+      - name: Escanear credenciales
+        run: python -m herramientas.escanear_credenciales
+      - name: Escanear credenciales commit por commit
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: python -m herramientas.escanear_credenciales --commits "origin/${BASE_REF}..HEAD"

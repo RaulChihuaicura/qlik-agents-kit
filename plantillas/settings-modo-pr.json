@@ -1,0 +1,36 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(git push * main)",
+      "Bash(git push * main *)",
+      "Bash(git push *:main)",
+      "Bash(git push *:main *)",
+      "PowerShell(git push * main)",
+      "PowerShell(git push * main *)",
+      "PowerShell(git push *:main)",
+      "PowerShell(git push *:main *)"
+    ],
+    "ask": [
+      "Bash(git push)",
+      "Bash(git push *)",
+      "Bash(gh pr merge *)",
+      "Bash(gh pr ready *)",
+      "Bash(gh pr review *)",
+      "Bash(gh pr comment *)",
+      "Bash(gh pr * merge *)",
+      "Bash(gh pr * review *)",
+      "Bash(gh pr * comment *)",
+      "Bash(gh api graphql *)",
+      "PowerShell(git push)",
+      "PowerShell(git push *)",
+      "PowerShell(gh pr merge *)",
+      "PowerShell(gh pr ready *)",
+      "PowerShell(gh pr review *)",
+      "PowerShell(gh pr comment *)",
+      "PowerShell(gh pr * merge *)",
+      "PowerShell(gh pr * review *)",
+      "PowerShell(gh pr * comment *)",
+      "PowerShell(gh api graphql *)"
+    ]
+  }
+}

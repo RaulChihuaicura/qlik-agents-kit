@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.qvw
+*.qvf
+*.qvd
+.pytest_cache/
+.extraccion-*.tmp
+
+# Servidor propio de cada instalación: se copia de config/kit.ejemplo.json
+config/kit.json

@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.qvw binary
+*.qvf binary
+*.qvd binary
+*.png binary
