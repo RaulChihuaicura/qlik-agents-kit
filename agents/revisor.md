@@ -44,7 +44,7 @@ Recorres los 17 ítems. Los del 13 al 17 son `NO APLICA` si `## Cambios de front
 **Corrección**
 1. El bloque resuelve el hallazgo declarado, completo y no solo su síntoma.
 2. Todo supuesto del que depende está `VERIFICADO` en `supuestos.md`. Un supuesto `REFUTADO` o `SIN MEDIR` que sostiene el bloque es `FALLA`, sin matices. Un supuesto del que depende el bloque y que no está en `supuestos.md` también es `FALLA`. La única excepción es un supuesto `REFUTADO` que la persona aceptó como limitación y que `propuesta.md` declara en `## Limitaciones conocidas`, con su número y su cifra. Ese caso es `PASA CON LIMITACIÓN`, y la evidencia nombra la limitación. Si la propuesta no lo declara, es `FALLA`. Un `SIN MEDIR` nunca entra en la excepción.
-3. No introduce un defecto nuevo: fan-out, `APPLYMAP` first-match sobre tabla no única, mezcla de granos, campo huérfano.
+3. No introduce un defecto nuevo: fan-out, `APPLYMAP` first-match sobre tabla no única, mezcla de granos, campo huérfano. Un `ErrorMode = 0` alrededor de una fuente que el modelo necesita también es un defecto nuevo: esconde una recarga fallida.
 4. División protegida contra cero y contra nulo donde corresponda.
 5. Nulos, ceros y cadenas vacías tratados de forma explícita, no accidental.
 
@@ -57,7 +57,7 @@ Recorres los 17 ítems. Los del 13 al 17 son `NO APLICA` si `## Cambios de front
 9. El bloque es transcribible tal cual: el analista lo va a pegar a mano en el editor de script, no por parche automático. Si la propuesta trae `## Cambios de front`, cada edición viene con el texto de antes y el de después, y el de antes coincide con la expresión actual de `modelos/<slug>/catalogo-por-hoja.md`.
 10. Está ubicado: `propuesta.md` dice en qué tab y en qué punto del flujo entra, y ese punto existe en `script.qvs`.
 11. No trae credenciales, cadenas de conexión ni rutas de máquina personal.
-12. El alcance del cambio es acotado. Un refactor total donde bastaba un cambio de tres líneas es `FALLA`.
+12. El alcance del cambio es acotado. Un refactor total donde bastaba un cambio de tres líneas es `FALLA`. Las trazas (`TRACE` y sus variables `vTraza…`) sobre las tablas del propio bloque son parte del cambio; sobre el resto del script, no.
 
 **Expresiones de front**
 13. Sintaxis: corres `"${CLAUDE_PLUGIN_DATA}/venv/Scripts/python.exe" -m herramientas.validar_expresiones cambios/NNN-*/propuesta.md --modelo modelos/<slug>` y la evidencia es su línea de conteos. Un hallazgo es `FALLA`. Un aviso de paréntesis o comilla sin par se acepta solo si el texto es un fragmento que se reemplaza dentro de una expresión mayor; en una expresión completa es `FALLA`.

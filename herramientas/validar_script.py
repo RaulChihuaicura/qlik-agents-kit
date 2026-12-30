@@ -3,7 +3,8 @@
 Uso: python -m herramientas.validar_script <archivo.qvs> [<archivo.qvs> ...]
 
 Busca dos clases de error que cortan la recarga y que se ven sin los datos: SQL escrito
-dentro de un LOAD y bloques de control sin cerrar. No reemplaza una recarga. Sale con 0 si
+dentro de un LOAD y bloques de control sin cerrar. Busca además un `ErrorMode = 0` que queda
+puesto, porque desde ahí la recarga sigue de largo ante cualquier falla. No reemplaza una recarga. Sale con 0 si
 no encuentra nada, 1 si encuentra algo y 2 si no pudo leer un archivo.
 """
 import argparse
@@ -38,6 +39,8 @@ _LITERAL = re.compile(r"'[^'\n]*'|\"[^\"\n]*\"|\[[^\]\n]*\]")
 _ETIQUETA = re.compile(r"\s*(?:\[[^\]\n]*\]|\"[^\"\n]*\"|[^\s:;,()'\"\[\]]+)\s*:")
 _TIPO = re.compile(r"\b(LOAD|SQL|SELECT)\b", _I)
 _NO_ES_CARGA = re.compile(r"\s*(?:SET|LET|TRACE)\b", _I)
+
+_ERRORMODE = re.compile(r"\s*(?:SET|LET)\s+ErrorMode\s*=\s*['\"]?\s*(\d*)", _I)
 
 _ABRE = [
     ("IF", re.compile(r"\s*IF\b.*\bTHEN\b", _I)),
@@ -138,10 +141,24 @@ def _bloques(controles) -> list[dict]:
     return hallazgos
 
 
+def _errormode(texto, sentencias) -> list[dict]:
+    """El último `ErrorMode` del script, si lo deja en 0."""
+    asigna = [inicio for inicio, sentencia in sentencias if _ERRORMODE.match(sentencia)]
+    if not asigna:
+        return []
+    # El valor puede ir entre comillas, que en las sentencias ya están tapadas: se lee del texto.
+    valores = _ERRORMODE.findall(quitar_comentarios(texto).splitlines()[asigna[-1] - 1])
+    if valores[-1:] != ["0"]:
+        return []
+    return [{"linea": asigna[-1], "regla": "errormode-abierto",
+             "mensaje": "ErrorMode queda en 0: la recarga ignora toda falla que siga. "
+                        "Vuelve a SET ErrorMode = 1 apenas termine la carga opcional."}]
+
+
 def validar(texto: str) -> dict:
     """Devuelve `loads` (cuántos LOAD revisó) y `hallazgos` (línea, regla y mensaje)."""
     sentencias, controles = _partir(_solo_codigo(texto))
-    hallazgos = _bloques(controles)
+    hallazgos = _bloques(controles) + _errormode(texto, sentencias)
     loads = 0
     for inicio, sentencia in sentencias:
         if not _es_load(sentencia):

@@ -32,6 +32,57 @@ Solo `propuesta.md` y `bloque.qvs`. No tocas `supuestos.md`, `verificacion.md` n
 
 `bloque.qvs` es transcribible tal cual: la persona lo pega a mano en el editor de script. Alcance acotado: si basta un cambio de tres líneas, no propones un refactor.
 
+## Trazas
+
+Un bloque que crea una tabla o hace un `Join` deja en el log de la recarga cuántas filas produjo. Así una carga vacía o un `Join` que duplica se ve al recargar, y no semanas después en una cifra. Agregas trazas **solo a las tablas de tu bloque**, nunca al resto del script, y solo las piezas que correspondan. Un cambio que no crea ni une tablas no lleva ninguna.
+
+**Filas de una tabla nueva.** Va después de cargarla y antes de cualquier `DROP TABLE` que la borre:
+
+```qlik
+LET vTrazaFilas = Alt(NoOfRows('Ventas_Mes'), 0);
+TRACE Ventas_Mes: $(vTrazaFilas) filas;
+IF $(vTrazaFilas) = 0 THEN
+    TRACE AVISO Ventas_Mes quedó sin filas;
+END IF
+```
+
+**Un `Left Join` que no debe agregar filas.** Compara antes y después:
+
+```qlik
+LET vTrazaAntes = Alt(NoOfRows('Ventas_Mes'), 0);
+Left Join (Ventas_Mes)
+LOAD
+    Id_Cliente,
+    Segmento
+RESIDENT Clientes;
+LET vTrazaFilas = Alt(NoOfRows('Ventas_Mes'), 0);
+TRACE Join de Clientes: $(vTrazaAntes) filas antes, $(vTrazaFilas) después;
+IF $(vTrazaFilas) <> $(vTrazaAntes) THEN
+    TRACE AVISO el Join de Clientes cambió la cantidad de filas;
+END IF
+```
+
+**Una fuente opcional.** Solo si la persona dijo que el modelo sirve igual sin esa fuente. `ErrorMode = 0` envuelve esa única carga y vuelve a 1 enseguida:
+
+```qlik
+LET vTrazaErrores = ScriptErrorCount;
+SET ErrorMode = 0;
+Metas:
+LOAD
+    Id_Cliente,
+    Meta
+FROM [lib://Datos/metas.qvd] (qvd);
+SET ErrorMode = 1;
+IF $(ScriptErrorCount) > $(vTrazaErrores) THEN
+    TRACE AVISO no se pudo cargar Metas y el modelo sigue sin ella;
+END IF
+```
+
+- Una fuente obligatoria nunca lleva `ErrorMode = 0`: tiene que cortar la recarga, que es lo que Qlik hace por omisión. Si la fuente opcional falla, su tabla no existe, así que nada de lo que sigue puede depender de ella.
+- Las trazas avisan, no detienen la recarga. No usas `Exit Script` como control de error: deja el script a medias.
+- El texto de un `TRACE` no lleva `;` ni valores de negocio, solo nombres de tabla y conteos: el log lo lee más gente que la app.
+- Las variables son siempre `vTrazaFilas`, `vTrazaAntes` y `vTrazaErrores`, para no sumar una por tabla: una variable creada en el script queda en la app aunque después se saque del script. Las que uses las declaras en `## Dónde va` de la propuesta, porque el `revisor` compara las variables después de recargar.
+
 ## Reglas
 
 - Cada supuesto del que depende el bloque tiene que estar `VERIFICADO` en `supuestos.md`. Si el bloque se apoya en uno `REFUTADO` o sin medir, no lo escribes: se lo devuelves al `lider` con el supuesto nombrado. La excepción es un `REFUTADO` que la persona aceptó como limitación, cuando el `lider` te lo dice en el resumen de la entrevista. Ese caso lo escribes en `## Limitaciones conocidas`. Un supuesto sin medir no tiene excepción.
