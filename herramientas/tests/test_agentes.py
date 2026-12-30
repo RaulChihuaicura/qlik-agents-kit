@@ -328,3 +328,19 @@ def test_textos_compartidos_no_suponen_un_pr():
 def test_lider_en_modo_a_pedido_lee_las_reglas_de_la_copia():
     arranque = _seccion_md(_lider(), "## Al arrancar")
     assert "/qlik-agents-kit:lider" in arranque and ".qlik-agents-kit/reglas.md" in arranque
+
+
+def test_lider_valida_las_expresiones_antes_del_revisor():
+    _, _, texto = _partes("lider")
+    validador = texto.index("-m herramientas.validar_expresiones")
+    assert validador < texto.index("Lanzas al `revisor` en el momento 1")
+
+
+def test_checklist_del_revisor_numerado_y_con_su_conteo():
+    _, _, texto = _partes("revisor")
+    lista = texto.split("### El checklist")[1].split("### Lo que escribes")[0]
+    numeros = [int(n) for n in re.findall(r"^(\d+)\. ", lista, re.M)]
+    assert numeros == list(range(1, 18))
+    assert "**Expresiones de front**" in lista
+    assert "17 ítems · X pasa" in texto
+    assert "doce" not in texto.lower()

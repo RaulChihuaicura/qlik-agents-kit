@@ -192,6 +192,18 @@ Compara script, variables, medidas maestras, objetos, modelo de datos y linaje d
 - No marca lo que va en un `SQL SELECT`, en un comentario, entre comillas o corchetes, ni en una tabla `Inline`.
 - **Límites conocidos:** no reemplaza una recarga. No comprueba que existan los campos ni las tablas, ni revisa paréntesis, comas o `;` faltantes. Un fragmento sin la palabra `LOAD` no se revisa por SQL, y no expande `$(...)` ni `$(Include=...)`.
 
+### Validar expresiones de front
+
+```powershell
+& "${CLAUDE_PLUGIN_DATA}/venv/Scripts/python.exe" -m herramientas.validar_expresiones cambios\<NNN-modelo-cambio>\propuesta.md --modelo modelos\<nombre-del-modelo>
+```
+
+- De una `propuesta.md` revisa los bloques ```` ```qlik ```` de `## Cambios de front`. De un `extraccion.json` revisa las expresiones de objetos, medidas maestras y variables: sirve para auditar una app completa.
+- Busca agregaciones anidadas sin `Aggr()` ni `TOTAL`, dimensiones de `Aggr()` que no son un campo, `TOTAL` fuera de una agregación, comas de un set analysis dentro del parámetro de una variable, comillas y paréntesis sin par, SQL, y `RoundUp` o `RoundDown`, que en Qlik son `Ceil` y `Floor`.
+- Con `--modelo` busca además campos y variables que no existen, y salta las expresiones que la app publicada ya traía. Acepta los campos de `bloque.qvs` y lo que la propuesta declara como `Variable nueva:`, `Medida maestra nueva:` o `Dimensión maestra nueva:`. Un `extraccion.json` trae sus propios campos, así que ahí `--modelo` solo sirve para revisar lo que cambió.
+- Sale con `0`, `1` o `2` igual que el anterior, y nunca imprime la expresión.
+- **Límites conocidos:** no evalúa nada en Qlik, así que no dice si la cifra está bien: eso lo cubren los ítems 14 a 17 del `revisor` y las cifras de control. No mira qué contiene una variable expandida con `$(...)`. En una propuesta, un paréntesis o una comilla sin par sale como aviso y no como hallazgo, porque puede ser un fragmento.
+
 ## Cómo se trabaja con los agentes
 
 La sesión de Claude Code abierta en una carpeta de trabajo actúa como el `lider` (en una carpeta a pedido, desde que escribes `/qlik-agents-kit:lider`): las reglas del kit, que llegan con el plugin al abrir la sesión, lo exigen. Se le habla en lenguaje natural. Los agentes se cargan al abrir la sesión: después de instalar o actualizar el plugin, reinicia Claude Code.
@@ -208,7 +220,7 @@ La sesión de Claude Code abierta en una carpeta de trabajo actúa como el `lide
 
 En los dos modos:
 
-- "Quiero un cambio en <modelo>: <qué necesitas>": el `lider` crea la carpeta del cambio, te entrevista, el `analista` lee el script, el `verificador` mide los supuestos, el `redactor-cambio` escribe `propuesta.md` y `bloque.qvs`, el `lider` escanea los dos y valida la sintaxis del bloque, y el `revisor` corre el checklist.
+- "Quiero un cambio en <modelo>: <qué necesitas>": el `lider` crea la carpeta del cambio, te entrevista, el `analista` lee el script, el `verificador` mide los supuestos, el `redactor-cambio` escribe `propuesta.md` y `bloque.qvs`, el `lider` escanea los dos y valida la sintaxis del bloque y de las expresiones de front, y el `revisor` corre el checklist.
 - El `revisor` corre el checklist antes de aprobar, y `cambio avanzar … aprobado` no pasa con un ítem en `FALLA` ni con el veredicto `NO APLICAR`. Un supuesto refutado que aceptaste como limitación va en `## Limitaciones conocidas` de la propuesta, y el `revisor` lo marca `PASA CON LIMITACIÓN`.
 - "Ya apliqué el cambio en mi copia y recargué": solo tú lo dices. Antes de avanzar, el `lider` te pide una cifra de la parte nueva (la fila, la rama o el campo que agrega el cambio), porque las cifras de lo que no cambió no prueban que lo nuevo quedó puesto. Después pide la reextracción de la copia de trabajo, que corres tú en una terminal de PowerShell, y la compara.
 - "Confirmo las cifras en el front": cierra la verificación.

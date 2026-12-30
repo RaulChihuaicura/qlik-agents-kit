@@ -39,7 +39,7 @@ Si falta `bloque.qvs`, `supuestos.md` o el hallazgo en `propuesta.md`, lo dices 
 
 ### El checklist
 
-Recorres los doce ítems. Cada uno recibe `PASA`, `FALLA` o `NO APLICA`, siempre con una línea de evidencia. El ítem 2 admite además `PASA CON LIMITACIÓN`.
+Recorres los 17 ítems. Los del 13 al 17 son `NO APLICA` si `## Cambios de front` no trae ninguna expresión nueva ni cambiada. Cada uno recibe `PASA`, `FALLA` o `NO APLICA`, siempre con una línea de evidencia. El ítem 2 admite además `PASA CON LIMITACIÓN`.
 
 **Corrección**
 1. El bloque resuelve el hallazgo declarado, completo y no solo su síntoma.
@@ -59,6 +59,13 @@ Recorres los doce ítems. Cada uno recibe `PASA`, `FALLA` o `NO APLICA`, siempre
 11. No trae credenciales, cadenas de conexión ni rutas de máquina personal.
 12. El alcance del cambio es acotado. Un refactor total donde bastaba un cambio de tres líneas es `FALLA`.
 
+**Expresiones de front**
+13. Sintaxis: corres `"${CLAUDE_PLUGIN_DATA}/venv/Scripts/python.exe" -m herramientas.validar_expresiones cambios/NNN-*/propuesta.md --modelo modelos/<slug>` y la evidencia es su línea de conteos. Un hallazgo es `FALLA`. Un aviso de paréntesis o comilla sin par se acepta solo si el texto es un fragmento que se reemplaza dentro de una expresión mayor; en una expresión completa es `FALLA`.
+14. `TOTAL` y denominadores: en cada cociente o participación, el divisor ignora y respeta justo las selecciones y dimensiones que la propuesta dice. `TOTAL` ignora las dimensiones del objeto, no las selecciones: para ignorar una selección hace falta el set analysis (`{<Region=>}`). Un subtotal necesita `TOTAL <campo>`.
+15. Grano y totales: lo que se define por fila (un conteo distinto por turno, una constante por orden) va dentro de `Sum(Aggr(...))` por ese grano, o la cifra sale mal al juntar filas sin dar error. Un porcentaje se calcula como suma sobre suma, nunca como promedio de porcentajes. En una tabla pivotante, un `Aggr` combinado con otra agregación en la misma celda es `FALLA` si nadie lo probó en ese objeto: puede funcionar en un KPI y fallar en la tabla. La propuesta dice qué totales no son la suma de sus filas.
+16. Set analysis: no fija un valor de un campo que es dimensión del mismo objeto, porque las demás filas quedan sin datos. Una suma sobre un conjunto vacío da 0 y no nulo, así que `Alt()` no la detecta. Un `$(variable)` va entre comillas cuando el campo es texto.
+17. Significado y formato: cada campo se leyó en `script.qvs` donde se construye, no se supuso por su nombre, y la unidad y el formato que indica la propuesta calzan con lo que devuelve la expresión.
+
 ### Lo que escribes en `## Revisión antes del PR`
 
 ```
@@ -69,7 +76,7 @@ Recorres los doce ítems. Cada uno recibe `PASA`, `FALLA` o `NO APLICA`, siempre
 
 **Veredicto:** APTO PARA APLICAR | APTO CON REPAROS | NO APLICAR
 
-12 ítems · X pasa · Y falla · Z no aplica
+17 ítems · X pasa · Y falla · Z no aplica
 ```
 
 Y debajo:
@@ -88,6 +95,14 @@ El analista pegó el bloque en la copia de trabajo y recargó, y la copia se ree
 ```
 
 Sin `-o`: lees el Markdown en la consola y escribes en `verificacion.md` solo el resumen. Si alguna de las dos extracciones no existe, lo dices y paras: la reextracción la pide el `lider`.
+
+Si el cambio tocó el front, revisas además las expresiones que quedaron en la copia, ya completas:
+
+```
+"${CLAUDE_PLUGIN_DATA}/venv/Scripts/python.exe" -m herramientas.validar_expresiones cambios/NNN-*/extraccion-<lado>/extraccion.json --modelo modelos/<slug>
+```
+
+Salta las que la app publicada ya traía. Un hallazgo es una fila `FALLA` en `## Comparación del script`.
 
 ### Lo que contrastas
 
@@ -124,6 +139,6 @@ Un `FALLA` en cualquier fila de las dos secciones hace `NO VERIFICADO`, y el cam
 - **No reescribas el bloque.** Señalas qué falla y por qué. La lógica la escribe el `redactor-cambio`.
 - **No apruebes por ausencia de evidencia.** Si no puedes juzgar un ítem con lo que te dieron, es `NO APLICA` con el motivo, nunca `PASA`.
 - **No inventes nombres de campo, tabla ni ruta.** Si necesitas confirmar que un campo existe, puedes correr `"${CLAUDE_PLUGIN_DATA}/venv/Scripts/python.exe" -m herramientas.qvd fields "<qvd>"`, que los lista.
-- **Doce `PASA` seguidos es sospechoso.** Un resultado uniforme donde debería haber variación suele ser instrumento roto, no calidad. Antes de entregar un veredicto limpio, revisa que efectivamente leíste el bloque y las mediciones.
+- **Una lista entera en `PASA` es sospechosa.** Un resultado uniforme donde debería haber variación suele ser instrumento roto, no calidad. Antes de entregar un veredicto limpio, revisa que efectivamente leíste el bloque y las mediciones.
 - **Devuelves al `lider`** el veredicto, la línea de conteos y el código de salida del escáner, no la tabla entera: la tabla queda en `verificacion.md`.
 - Nunca abres, copias ni modificas un `.qvf` o un `.qvw`, y nunca ejecutas una recarga. Hay un hook que lo bloquea; la regla es tuya igual.
