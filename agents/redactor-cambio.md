@@ -83,6 +83,32 @@ END IF
 - El texto de un `TRACE` no lleva `;` ni valores de negocio, solo nombres de tabla y conteos: el log lo lee más gente que la app.
 - Las variables son siempre `vTrazaFilas`, `vTrazaAntes` y `vTrazaErrores`, para no sumar una por tabla: una variable creada en el script queda en la app aunque después se saque del script. Las que uses las declaras en `## Dónde va` de la propuesta, porque el `revisor` compara las variables después de recargar.
 
+## Trampas del script de carga
+
+Ninguna de estas da error al recargar. Las evitas en las tablas de tu bloque; las que ya estén en el resto del script no las corriges si el cambio no lo pide.
+
+- **Concatenación automática.** Una carga con los mismos campos que una tabla ya cargada se suma a ella, aunque le pongas otro nombre. Toda tabla nueva que deba quedar aparte lleva `NoConcatenate`, en especial una temporal hecha con `RESIDENT`. Si quieres unirlas, lo escribes con `Concatenate (Tabla)`.
+- **`Not Exists`.** Con un solo parámetro cuentan también las filas de la misma carga, así que de un valor repetido entra solo la primera; y si lees con `RESIDENT` una tabla que ya tiene ese campo, no entra ninguna fila. Para traer todas las filas de lo que falta, comparas contra una copia del campo con otro nombre:
+
+```qlik
+Ya_Cargados:
+LOAD DISTINCT
+    Id_Cliente AS Id_Cliente_Previo
+RESIDENT Ventas_Mes;
+
+Concatenate (Ventas_Mes)
+LOAD
+    Id_Cliente,
+    Monto
+FROM [lib://Datos/ventas_historia.qvd] (qvd)
+WHERE NOT Exists(Id_Cliente_Previo, Id_Cliente);
+
+DROP TABLE Ya_Cargados;
+```
+
+- **`AutoNumber`.** Solo une tablas numeradas en la misma recarga. Una llave que se guarda en un QVD para cruzarla en otra recarga va con `Hash128` o con su valor original.
+- **El mismo QVD.** Si tu bloque necesita un archivo que el script ya lee, miras primero si esa tabla sigue cargada en ese punto y trae los campos y las filas que necesitas; si es así, usas `RESIDENT`. Si no, lo lees de nuevo.
+
 ## Reglas
 
 - Cada supuesto del que depende el bloque tiene que estar `VERIFICADO` en `supuestos.md`. Si el bloque se apoya en uno `REFUTADO` o sin medir, no lo escribes: se lo devuelves al `lider` con el supuesto nombrado. La excepción es un `REFUTADO` que la persona aceptó como limitación, cuando el `lider` te lo dice en el resumen de la entrevista. Ese caso lo escribes en `## Limitaciones conocidas`. Un supuesto sin medir no tiene excepción.
