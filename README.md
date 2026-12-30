@@ -1,263 +1,267 @@
 # qlik-agents-kit
 
-Plugin de Claude Code con agentes y herramientas en Python para trabajar modelos Qlik con acceso de solo lectura: extraer apps a un JSON común, catalogarlas, compararlas y llevar un cambio de punta a punta sin que ningún agente escriba en Qlik. El kit extrae apps de **Qlik Sense en servidor** y documentos **QlikView** (`.qvw`). Los archivos `.qvf` todavía no.
+**English** | [Español](README.es.md)
 
-El plugin es la herramienta. Tu trabajo vive en otra parte, en una **carpeta de trabajo** que tú eliges: ahí quedan `modelos/`, `cambios/` y la configuración de la carpeta. Una actualización del plugin no toca tu trabajo en esa carpeta; solo se renuevan las dos copias generadas de `.qlik-agents-kit/` (ver [Cómo corre el plugin](#cómo-corre-el-plugin)).
+A Claude Code plugin with agents and Python tools for working on Qlik models with read-only access: extract apps to a common JSON format, catalog them, compare them and take a change from start to finish without any agent writing to Qlik. The kit extracts **Qlik Sense server** apps and **QlikView** documents (`.qvw`). `.qvf` files are not supported yet.
 
-## Requisitos
+The plugin is the tool. Your work lives somewhere else, in a **work folder** you choose: that is where `modelos/`, `cambios/` and the folder's configuration are kept. Updating the plugin does not touch your work in that folder; it only refreshes the two generated copies in `.qlik-agents-kit/` (see [How the plugin runs](#how-the-plugin-runs)).
 
-- Windows y PowerShell.
-- **Python 3.12** o superior, invocable como `python` desde PowerShell (el kit se probó con 3.12.10).
-- Git for Windows: Claude Code corre los hooks del plugin con su Bash.
-- **Claude Code v2.1.292** o posterior, con una cuenta de Claude.
-- GitHub CLI (`gh`), con la sesión iniciada una vez con `gh auth login`. Hace falta para instalar desde GitHub y para el modo PR, que la usa para abrir el PR y leer su aprobación. En modo local, si instalaste desde una carpeta, no la necesitas.
+> **Language.** The kit itself is in Spanish: the agents' instructions, the rules, the tools' messages and the files they generate. Commands, file names, statuses and section titles therefore appear here exactly as the kit uses them, in Spanish.
 
-## Instalación
+## Requirements
 
-**Desde GitHub.** Dentro de Claude Code, agrega el marketplace (una sola vez) e instala el plugin:
+- Windows and PowerShell.
+- **Python 3.12** or later, callable as `python` from PowerShell (the kit was tested with 3.12.10).
+- Git for Windows: Claude Code runs the plugin's hooks with its Bash.
+- **Claude Code v2.1.292** or later, with a Claude account.
+- GitHub CLI (`gh`), signed in once with `gh auth login`. You need it to install from GitHub and for PR mode, which uses it to open the PR and read its approval. In local mode, if you installed from a folder, you don't need it.
+
+## Installation
+
+**From GitHub.** Inside Claude Code, add the marketplace (only once) and install the plugin:
 
 ```
 /plugin marketplace add RaulChihuaicura/qlik-agents-kit
 /plugin install qlik-agents-kit@qlik-agents-kit
 ```
 
-O en una sola línea, desde PowerShell:
+Or in a single line, from PowerShell:
 
 ```powershell
 claude plugin install qlik-agents-kit --marketplace RaulChihuaicura/qlik-agents-kit
 ```
 
-**Desde una carpeta.** Si te compartieron la carpeta del repo (o un zip), cópiala primero a una ruta local de `C:\`. Claude Code rechaza instalar desde una unidad de red o una ruta `\\servidor\...` ("its location is on a network drive"), así que la ruta compartida no sirve tal cual:
+**From a folder.** If someone shared the repo folder (or a zip) with you, copy it to a local path on `C:\` first. Claude Code refuses to install from a network drive or a `\\server\...` path ("its location is on a network drive"), so the shared path won't work as is:
 
 ```powershell
-claude plugin install qlik-agents-kit --marketplace C:\ruta\a\qlik-agents-kit
+claude plugin install qlik-agents-kit --marketplace C:\path\to\qlik-agents-kit
 ```
 
-Después de instalar, reinicia Claude Code: los agentes se registran al abrir la sesión. La primera sesión después de instalar, en cualquier carpeta, tarda un poco más, porque prepara el entorno de Python de las herramientas (y lo mismo después de una actualización que cambie las dependencias). Si pip falla, lo vas a ver ahí, incluso antes de iniciar una carpeta de trabajo (ver [Cómo corre el plugin](#cómo-corre-el-plugin)).
+After installing, restart Claude Code: agents are registered when the session opens. The first session after installing, in any folder, takes a little longer because it prepares the Python environment for the tools (the same happens after an update that changes the dependencies). If pip fails, you will see it there, even before you initialize a work folder (see [How the plugin runs](#how-the-plugin-runs)).
 
-El [checklist de instalación](docs/checklist-instalacion.md) recorre la instalación y comprueba, paso a paso, que el plugin quedó funcionando.
+The [installation checklist](docs/checklist-instalacion.md) (in Spanish) walks through the installation and checks, step by step, that the plugin works.
 
-## Iniciar una carpeta de trabajo
+## Initialize a work folder
 
-Abre Claude Code en la carpeta que quieras usar (vacía o no) y corre:
+Open Claude Code in the folder you want to use (empty or not) and run:
 
 ```
 /qlik-agents-kit:iniciar
 ```
 
-Te pregunta el modo de aprobación y crea el marcador `.qlik-agents-kit/config.json`, `modelos/`, `cambios/` y un `.gitignore` sugerido. No pisa nada que ya exista: si algo estaba, lo dice. No crea ni toca un `CLAUDE.md`; si tienes uno en la carpeta, sigue siendo tuyo.
+It asks you for the approval mode and creates the marker `.qlik-agents-kit/config.json`, `modelos/`, `cambios/` and a suggested `.gitignore`. It does not overwrite anything that already exists: if something was there, it says so. It does not create or touch a `CLAUDE.md`; if you have one in the folder, it remains yours.
 
-No inicia en tu carpeta de usuario, en la raíz de una unidad (`C:\`) ni dentro de otra carpeta de trabajo: el marcador marcaría todo lo que cuelga de ahí. En esos casos sale sin crear nada y te pide crear una carpeta para el kit.
+It will not initialize your user folder, the root of a drive (`C:\`) or a folder inside another work folder: the marker would apply to everything below it. In those cases it exits without creating anything and asks you to create a folder for the kit.
 
-Después abre **una sesión nueva** en esa carpeta. Desde ahí, cada sesión carga las reglas del kit y actúa como el `lider`.
+Then open **a new session** in that folder. From then on, every session loads the kit's rules and acts as the `lider` (the lead agent).
 
-Los comandos de las herramientas se corren siempre desde la raíz de la carpeta de trabajo: ahí escriben `modelos/` y `cambios/`, y ahí leen la configuración de la carpeta. Una terminal de PowerShell nueva arranca en tu carpeta de usuario, así que el comando que te da el `lider` empieza con `Set-Location "<carpeta de trabajo>"; `. Si corres uno a mano, entra primero a la carpeta.
+Always run the tools' commands from the root of the work folder: that is where they write `modelos/` and `cambios/`, and where they read the folder's configuration. A new PowerShell terminal starts in your user folder, so the command the `lider` gives you begins with `Set-Location "<work folder>"; `. If you run one by hand, go to the folder first.
 
-### Los dos modos
+### The two modes
 
-- **`local`** (por omisión). Tú apruebas cada cambio en la sesión, con palabras claras, y lo aplicas en Qlik. No hace falta GitHub ni git. El `lider` no abre ramas, no commitea ni pushea.
-- **`pr`**. Los cambios se aprueban en un pull request de GitHub. `iniciar` te pide el login de quien aprueba, lo deja en `config/aprobadores.json` y escribe en `.claude/settings.json` de la carpeta los permisos de [`plantillas/settings-modo-pr.json`](plantillas/settings-modo-pr.json): Claude Code se niega a hacer `git push` a `main` y te pide confirmación antes de cualquier otro `git push` y antes de `gh pr merge`, `gh pr ready`, `gh pr review`, `gh pr comment` y `gh api graphql`. Cuando aparezca la pregunta, la respuesta es tuya: un agente nunca aprueba ni mergea por su cuenta. Si la carpeta ya tenía un `.claude/settings.json`, no se toca y `iniciar` te avisa para que revises esos permisos.
+- **`local`** (default). You approve each change in the session, in clear words, and apply it in Qlik. Neither GitHub nor git is needed. The `lider` does not open branches, commit or push.
+- **`pr`**. Changes are approved in a GitHub pull request. `iniciar` asks you for the approver's login, saves it in `config/aprobadores.json` and writes the permissions from [`plantillas/settings-modo-pr.json`](plantillas/settings-modo-pr.json) to the folder's `.claude/settings.json`: Claude Code refuses to `git push` to `main` and asks you for confirmation before any other `git push` and before `gh pr merge`, `gh pr ready`, `gh pr review`, `gh pr comment` and `gh api graphql`. When the question appears, the answer is yours: an agent never approves or merges on its own. If the folder already had a `.claude/settings.json`, it is left untouched and `iniciar` tells you to review those permissions.
 
-### Lider a pedido
+### On-demand lider
 
-Si la carpeta también la usas para otras cosas (por ejemplo, un vault de notas), no conviene que cada sesión actúe como el `lider`. Iníciala con `/qlik-agents-kit:iniciar local a_pedido`: el marcador queda con `"lider": "a_pedido"` y la sesión arranca sin el `lider` ni las reglas del kit. Lo activas cuando lo necesitas con `/qlik-agents-kit:lider`, que puede llevar lo que quieres trabajar (`/qlik-agents-kit:lider trabajemos con ventas`). Los hooks de solo lectura protegen igual en todas las sesiones, actives o no el `lider`. Sin `a_pedido`, la carpeta queda como siempre.
+If you also use the folder for other things (a notes vault, for example), you probably don't want every session to act as the `lider`. Initialize it with `/qlik-agents-kit:iniciar local a_pedido`: the marker is saved with `"lider": "a_pedido"` and the session starts without the `lider` or the kit's rules. Activate it when you need it with `/qlik-agents-kit:lider`, which can include what you want to work on (`/qlik-agents-kit:lider let's work on ventas`). The read-only hooks protect every session equally, whether or not you activate the `lider`. Without `a_pedido`, the folder behaves as usual.
 
-Si la carpeta es un repo git, conviene instalar además el pre-commit que escanea credenciales en lo que preparas antes de cada commit (`iniciar` te da el comando con la ruta exacta). Los hooks de git no viajan con un clone: se instalan una vez en cada copia.
+If the folder is a git repo, you should also install the pre-commit hook that scans what you staged for credentials before each commit (`iniciar` gives you the command with the exact path). Git hooks don't travel with a clone: install them once in each copy.
 
-## Actualizar
+## Updating
 
 ```powershell
 claude plugin update qlik-agents-kit
 ```
 
-Después reinicia Claude Code. Una actualización cambia los agentes, las herramientas y las reglas para todos, porque las reglas viajan con el plugin.
+Then restart Claude Code. An update changes the agents, the tools and the rules for everyone, because the rules travel with the plugin.
 
-No toca:
+It does not touch:
 
-- tu carpeta de trabajo: `modelos/`, `cambios/`, el marcador `.qlik-agents-kit/config.json`, `config/aprobadores.json`, `.claude/settings.json` ni tu `CLAUDE.md`;
-- el entorno de Python de las herramientas, que vive en la carpeta de datos del plugin. Solo reinstala las dependencias si cambió `requirements.txt`.
+- your work folder: `modelos/`, `cambios/`, the marker `.qlik-agents-kit/config.json`, `config/aprobadores.json`, `.claude/settings.json` or your `CLAUDE.md`;
+- the tools' Python environment, which lives in the plugin's data folder. It only reinstalls the dependencies if `requirements.txt` changed.
 
-## Cómo corre el plugin
+## How the plugin runs
 
-- **Al abrir cada sesión**, un hook prepara el entorno de Python de las herramientas en la carpeta de datos del plugin (`${CLAUDE_PLUGIN_DATA}/venv`). Si la sesión está dentro de una carpeta de trabajo, escribe en `.qlik-agents-kit/` dos copias generadas, `lider.md` (las instrucciones del `lider`) y `reglas.md`, con las rutas ya resueltas: el plugin vive fuera de tu carpeta y leerlo desde la sesión pediría permiso. Se reescriben en cada sesión (solo si cambiaron) y no se editan. El hook deja además `.qlik-agents-kit/.gitignore` con esas dos copias, así que git las ignora aunque tu carpeta no use el `.gitignore` sugerido; `config.json` sí se commitea. Además le entrega el contexto: la línea `qlik-agents-kit: hooks activos` con la versión del kit, el modo de aprobación, las rutas y las [reglas del kit](reglas.md). En una carpeta [a pedido](#lider-a-pedido) el contexto no trae el `lider` ni las reglas, solo dice que se activan con `/qlik-agents-kit:lider`; las copias se escriben igual. Si algo falla (sin internet, pip con error), la sesión arranca igual y el contexto dice qué faltó; la sesión siguiente reintenta.
-- **El `lider` comprueba esa línea antes de trabajar.** Si falta, se niega y explica por qué: una política de tu organización desactiva los hooks de plugin, el plugin está desactivado, o la sesión no está en una carpeta de trabajo.
-- **Hook de solo lectura.** Antes de cada escritura y de cada comando, un hook bloquea escribir, borrar, mover o copiar un `.qvw` o un `.qvf`, en cualquier carpeta. Dentro de una carpeta de trabajo bloquea además el contenido y los comandos que nombran un método de escritura de la API de Qlik, y los comandos `gh` que registrarían una aprobación. Dentro de una carpeta de trabajo falla cerrado: si no puede correr, bloquea.
-- **Ese hook no es un sandbox.** Es una lista de verbos y de métodos prohibidos. Un intérprete que escribe o borra por su cuenta (por ejemplo, `python -c` con `os.remove` sobre un `.qvw`) no nombra nada de la lista y no lo atrapa. La garantía real es otra: las escrituras en Qlik las haces tú a mano, y el código del kit solo lee.
+- **When each session opens**, a hook prepares the tools' Python environment in the plugin's data folder (`${CLAUDE_PLUGIN_DATA}/venv`). If the session is inside a work folder, it writes two generated copies to `.qlik-agents-kit/`, `lider.md` (the `lider`'s instructions) and `reglas.md`, with the paths already resolved: the plugin lives outside your folder, and reading it from the session would ask for permission. They are rewritten in each session (only if they changed) and are not meant to be edited. The hook also leaves a `.qlik-agents-kit/.gitignore` listing those two copies, so git ignores them even if your folder doesn't use the suggested `.gitignore`; `config.json` does get committed. It also gives the session its context: the line `qlik-agents-kit: hooks activos` with the kit's version, the approval mode, the paths and the [kit's rules](reglas.md). In an [on-demand](#on-demand-lider) folder the context includes neither the `lider` nor the rules, it only says that they are activated with `/qlik-agents-kit:lider`; the copies are written all the same. If something fails (no internet, a pip error), the session still starts and the context says what was missing; the next session tries again.
+- **The `lider` checks for that line before working.** If it is missing, it refuses to work and explains why: a policy in your organization disables plugin hooks, the plugin is disabled, or the session is not in a work folder.
+- **Read-only hook.** Before each write and each command, a hook blocks writing, deleting, moving or copying a `.qvw` or `.qvf`, in any folder. Inside a work folder it also blocks content and commands that name a write method of the Qlik API, and `gh` commands that would record an approval. Inside a work folder it fails closed: if it can't run, it blocks.
+- **That hook is not a sandbox.** It is a list of forbidden verbs and methods. An interpreter that writes or deletes on its own (for example, `python -c` with `os.remove` on a `.qvw`) names nothing on the list and is not caught. The real guarantee is a different one: you make the writes to Qlik by hand, and the kit's code only reads.
 
-### Correr una herramienta a mano
+### Running a tool by hand
 
-Todas las herramientas se invocan con el Python del entorno del plugin, desde la raíz de la carpeta de trabajo:
-
-```powershell
-& "${CLAUDE_PLUGIN_DATA}/venv/Scripts/python.exe" -m herramientas.<modulo>
-```
-
-En tu PowerShell esa variable no existe por sí sola. La ruta te la da la sesión (pregúntale "¿cuál es la ruta de CLAUDE_PLUGIN_DATA?"), y la defines una vez por terminal, con barras normales:
+All the tools are called with the Python from the plugin's environment, from the root of the work folder:
 
 ```powershell
-$CLAUDE_PLUGIN_DATA = "<la ruta que te dio la sesión>"
+& "${CLAUDE_PLUGIN_DATA}/venv/Scripts/python.exe" -m herramientas.<module>
 ```
 
-Con eso, los comandos de este README se pegan tal cual. Cuando el `lider` te da un comando para correr, ya viene con la ruta escrita entera.
-
-## Uso de las herramientas
-
-### Extraer una app de Qlik Sense
+That variable does not exist by itself in your PowerShell. The session gives you the path (ask it "what is the CLAUDE_PLUGIN_DATA path?"), and you define it once per terminal, with forward slashes:
 
 ```powershell
-& "${CLAUDE_PLUGIN_DATA}/venv/Scripts/python.exe" -m herramientas.extraer_sense "<GUID de la app o URL del hub>" --salida modelos\<nombre-del-modelo>
+$CLAUDE_PLUGIN_DATA = "<the path the session gave you>"
 ```
 
-- Acepta el GUID solo o la URL de la app o de una de sus hojas.
-- Usa el servidor de `.qlik-agents-kit/config.json` de tu carpeta de trabajo (se fija con `iniciar --servidor`) o, si no hay, el `servidor_sense` de `config/kit.json` del plugin (se copia de `config/kit.ejemplo.json`; el kit no trae ningún servidor propio), y tu usuario de Windows (`DOMINIO\usuario`). El de la carpeta manda sobre el del plugin. Se cambian en la corrida con `--servidor` y `--usuario`.
-- La contraseña se pide en un aviso oculto. Con `--guardar-clave` queda en el Administrador de credenciales de Windows y las corridas siguientes no la piden. Nunca la pases por la línea de comandos ni la escribas en un archivo. Por eso esta extracción la corres tú, en una terminal propia, y no un agente.
-- Escribe `extraccion.json` en la carpeta de salida. Antes de escribir redacta las credenciales y vuelve a escanear: si todavía queda algo que parece una credencial, no escribe el archivo y nombra los campos.
-- Imprime la cobertura (hojas, objetos leídos, con error, huérfanos, ids ambiguos), las redacciones y la cantidad de objetos por tipo (`qType`).
-- **Modelo de datos.** Las tablas, campos y llaves salen de una sesión aparte, con datos, que solo pide la estructura: abre la app y llama `GetTablesAndKeys`, nada más, y copia la respuesta por una lista blanca de claves, así que ningún valor de datos llega al inventario. Es la única excepción a la regla de abrir siempre sin datos (ver las [reglas del kit](reglas.md)). Con `--sin-modelo` no se abre esa sesión y `modelo_datos` queda vacío. Si la sesión falla (sin permiso, app pesada, tiempo agotado), la extracción termina igual y deja escrita la razón.
-- **Linaje y conexiones.** Las lecturas salen de `GetLineage`. Las escrituras también, porque `GetLineage` trae cada `STORE` que se ejecutó en la última recarga con la sentencia completa. Si el linaje no trae ninguna, salen de los `STORE` del script, y `linaje.origen.escribe` dice de cuál de las dos fuentes salieron. De las conexiones de la QRS solo se guardan las que el script nombra en una referencia `lib://` (si la QRS no devuelve ese nombre, queda con tipo `desconocido`), y el `connectionstring` únicamente en las de tipo carpeta, que es una ruta. Una fuente web se guarda reducida a esquema y host.
-- No lee los marcadores ni las instantáneas, porque guardan selecciones y datos: solo se cuentan en `cobertura.objetos_excluidos`. Tampoco guarda páginas de datos de los hipercubos.
+With that, you can paste the commands in this README as they are. When the `lider` gives you a command to run, it already has the full path written out.
 
-### Recorrido de inventario de un modelo
+## Using the tools
 
-Cada modelo vive en `modelos/<nombre-del-modelo>/`, siempre con la extracción de la app **publicada**. El recorrido completo:
+### Extract a Qlik Sense app
 
-1. Copiar la plantilla de ficha del plugin (`plantillas/ficha.md`) a `modelos/<nombre-del-modelo>/ficha.md` y llenar plataforma, app publicada, copia de trabajo, dueño técnico y área de negocio. `tipo_modelo` queda vacío hasta que alguien lo confirme.
-2. Extraer la app publicada con `extraer_sense` (arriba) o `extraer_qlikview` (abajo) hacia esa carpeta, y revisar lo que imprime: 0 objetos con error y 0 huérfanos es lo esperado. Si hay errores o huérfanos, se miran antes de seguir.
-3. Generar el catálogo con `generar_catalogo`.
-4. Escanear los archivos de la carpeta (debe salir 0) y poner la fecha en `ultima_extraccion`. PowerShell no expande `*` para el escáner, así que se le pasan los archivos con `Get-ChildItem`:
+```powershell
+& "${CLAUDE_PLUGIN_DATA}/venv/Scripts/python.exe" -m herramientas.extraer_sense "<app GUID or hub URL>" --salida modelos\<model-name>
+```
+
+- Accepts the GUID alone or the URL of the app or one of its sheets.
+- Uses the server in your work folder's `.qlik-agents-kit/config.json` (set with `iniciar --servidor`) or, if there is none, the `servidor_sense` in the plugin's `config/kit.json` (copied from `config/kit.ejemplo.json`; the kit doesn't ship with a server of its own), and your Windows user (`DOMAIN\user`). The folder's server takes precedence over the plugin's. Change them for a single run with `--servidor` and `--usuario`.
+- The password is requested in a hidden prompt. With `--guardar-clave` it is stored in Windows Credential Manager and later runs don't ask for it. Never pass it on the command line or write it in a file. That is why you run this extraction yourself, in your own terminal, and not an agent.
+- Writes `extraccion.json` to the output folder. Before writing, it redacts credentials and scans again: if anything that looks like a credential remains, it does not write the file and names the fields.
+- Prints the coverage (sheets, objects read, with errors, orphans, ambiguous ids), the redactions and the number of objects per type (`qType`).
+- **Data model.** Tables, fields and keys come from a separate session, opened with data, that only asks for the structure: it opens the app and calls `GetTablesAndKeys`, nothing else, and copies the response through an allowlist of keys, so no data value reaches the inventory. It is the only exception to the rule of always opening without data (see the [kit's rules](reglas.md)). With `--sin-modelo` that session is not opened and `modelo_datos` is left empty. If the session fails (no permission, heavy app, timeout), the extraction still finishes and records the reason.
+- **Lineage and connections.** Reads come from `GetLineage`. So do writes, because `GetLineage` returns each `STORE` executed in the last reload with its full statement. If the lineage has none, they come from the `STORE` statements in the script, and `linaje.origen.escribe` says which of the two sources they came from. Of the QRS connections, only those the script names in a `lib://` reference are saved (if the QRS doesn't return that name, its type is `desconocido`), and the `connectionstring` only for folder connections, where it is a path. A web source is saved reduced to scheme and host.
+- Does not read bookmarks or snapshots, because they store selections and data: they are only counted in `cobertura.objetos_excluidos`. It doesn't save hypercube data pages either.
+
+### Inventory of a model, step by step
+
+Each model lives in `modelos/<model-name>/`, always with the extraction of the **published** app. The full sequence:
+
+1. Copy the plugin's model sheet template (`plantillas/ficha.md`) to `modelos/<model-name>/ficha.md` and fill in platform, published app, working copy, technical owner and business area. `tipo_modelo` stays empty until someone confirms it.
+2. Extract the published app with `extraer_sense` (above) or `extraer_qlikview` (below) into that folder, and review what it prints: 0 objects with errors and 0 orphans is what you should expect. If there are errors or orphans, look into them before continuing.
+3. Generate the catalog with `generar_catalogo`.
+4. Scan the folder's files (it must exit with 0) and enter the date in `ultima_extraccion`. PowerShell doesn't expand `*` for the scanner, so pass it the files with `Get-ChildItem`:
    ```powershell
-   & "${CLAUDE_PLUGIN_DATA}/venv/Scripts/python.exe" -m herramientas.escanear_credenciales (Get-ChildItem modelos\<nombre-del-modelo> -File).FullName
+   & "${CLAUDE_PLUGIN_DATA}/venv/Scripts/python.exe" -m herramientas.escanear_credenciales (Get-ChildItem modelos\<model-name> -File).FullName
    ```
-5. En modo PR, commit en una rama `inventario/<nombre-del-modelo>` (nunca en `main`) y pull request contra `main`, que aprueba el aprobador de `config/aprobadores.json`. En modo local el inventario queda cerrado ahí.
+5. In PR mode, commit on an `inventario/<model-name>` branch (never on `main`) and open a pull request against `main`, approved by the approver in `config/aprobadores.json`. In local mode the inventory is closed at this point.
 
-### Extraer un documento QlikView
+### Extract a QlikView document
 
 ```powershell
-& "${CLAUDE_PLUGIN_DATA}/venv/Scripts/python.exe" -m herramientas.extraer_qlikview "<ruta del .qvw>" --salida modelos\<nombre-del-modelo>
+& "${CLAUDE_PLUGIN_DATA}/venv/Scripts/python.exe" -m herramientas.extraer_qlikview "<path to the .qvw>" --salida modelos\<model-name>
 ```
 
-- Lee el `.qvw` y su `.qvw.log` con lectura binaria. No abre QlikView y no escribe nada junto al `.qvw`: `--salida` no puede ser la carpeta del documento ni ninguna subcarpeta de ella.
-- Entrega hojas, objetos, expresiones, variables, linaje de fuentes y las tablas que el script guarda con `STORE`. No entrega campos ni llaves: el log no los trae.
-- De una variable nunca se guarda el valor que dejó la recarga. `<ShownValue>` no se lee nunca, y `<RawValue>`, que en una variable creada con `LET` también es el resultado de la última recarga, se descarta cuando el script trae la asignación. La definición sale del texto del script: la última asignación `LET` o `SET` de esa variable, con `origen_definicion` en `script-let` o `script-set`. Si el script no la asigna, la regla falla cerrado: la variable queda `sin dato`, con la definición en null, cuando el script tiene `$(Include=` o `$(Must_Include=` (la asignación pudo quedar en el archivo incluido), cuando asigna algún nombre armado con `$(...)` (`LET v$(i) = ...`), o cuando nombra a la variable en cualquier parte (la de un `FOR` o un `FOR EACH`, o una asignación que el lector no reconoce). Solo si no pasa nada de eso la variable es de la interfaz y conserva su `<RawValue>` (`interfaz`). En Qlik Sense decide `qIsScriptCreated`: sin él es `interfaz`, con él es `sin dato`. El extractor imprime cuántas variables quedaron de cada origen y el catálogo lo muestra en la columna `Origen`.
-- Imprime el linaje, las tablas guardadas y los datos que no se pudieron obtener, cada uno con su razón.
-- **Límite conocido: rutas con letra de unidad en el linaje.** Las rutas absolutas que trae el documento (`e:\modelos qlikview\qvd\...`) son rutas locales del servidor que recargó el `.qvw`, no del equipo de quien extrae, así que se guardan tal cual y no se traducen a UNC. Traducirlas exige el mapa de unidades del servidor. Las rutas relativas sí quedan en UNC: se resuelven contra la carpeta del `.qvw`.
-- **Límite conocido: `DIRECTORY`.** Una ruta relativa se resuelve siempre contra la carpeta del documento. Si el script cambia esa base con `DIRECTORY`, las rutas relativas que vienen después quedan resueltas contra la carpeta equivocada.
+- Reads the `.qvw` and its `.qvw.log` as binary. It doesn't open QlikView and writes nothing next to the `.qvw`: `--salida` can't be the document's folder or any of its subfolders.
+- Returns sheets, objects, expressions, variables, source lineage and the tables the script saves with `STORE`. It doesn't return fields or keys: the log doesn't contain them.
+- The value a reload left in a variable is never saved. `<ShownValue>` is never read, and `<RawValue>`, which for a variable created with `LET` is also the result of the last reload, is discarded when the script contains the assignment. The definition comes from the script text: the last `LET` or `SET` assignment of that variable, with `origen_definicion` set to `script-let` or `script-set`. If the script doesn't assign it, the rule fails closed: the variable is marked `sin dato` (no data), with a null definition, when the script has `$(Include=` or `$(Must_Include=` (the assignment may be in the included file), when it assigns any name built with `$(...)` (`LET v$(i) = ...`), or when it names the variable anywhere (a `FOR` or `FOR EACH` variable, or an assignment the reader doesn't recognize). Only if none of that applies is the variable considered an interface variable and keeps its `<RawValue>` (`interfaz`). In Qlik Sense, `qIsScriptCreated` decides: without it, the variable is `interfaz`; with it, `sin dato`. The extractor prints how many variables came from each origin, and the catalog shows it in the `Origen` column.
+- Prints the lineage, the saved tables and the data it could not obtain, each with its reason.
+- **Known limit: drive-letter paths in the lineage.** The absolute paths in the document (`e:\qlikview models\qvd\...`) are local paths on the server that reloaded the `.qvw`, not on the computer of whoever runs the extraction, so they are saved as is and not translated to UNC. Translating them requires the server's drive map. Relative paths do end up as UNC: they are resolved against the `.qvw`'s folder.
+- **Known limit: `DIRECTORY`.** A relative path is always resolved against the document's folder. If the script changes that base with `DIRECTORY`, the relative paths that follow are resolved against the wrong folder.
 
-### Generar el catálogo
+### Generate the catalog
 
 ```powershell
-& "${CLAUDE_PLUGIN_DATA}/venv/Scripts/python.exe" -m herramientas.generar_catalogo modelos\<nombre-del-modelo>
+& "${CLAUDE_PLUGIN_DATA}/venv/Scripts/python.exe" -m herramientas.generar_catalogo modelos\<model-name>
 ```
 
-Lee `extraccion.json` de esa carpeta y escribe al lado `script.qvs`, `catalogo-medidas.md`, `catalogo-por-hoja.md`, `modelo-datos.md` y `linaje.md`. No se conecta a Qlik.
+Reads `extraccion.json` from that folder and writes `script.qvs`, `catalogo-medidas.md`, `catalogo-por-hoja.md`, `modelo-datos.md` and `linaje.md` next to it. It does not connect to Qlik.
 
-### Cruzar campos
+### Cross-check fields
 
 ```powershell
-& "${CLAUDE_PLUGIN_DATA}/venv/Scripts/python.exe" -m herramientas.cruzar_campos modelos\<nombre-del-modelo>
+& "${CLAUDE_PLUGIN_DATA}/venv/Scripts/python.exe" -m herramientas.cruzar_campos modelos\<model-name>
 ```
 
-Lee `extraccion.json` y cuenta los campos sin uso, los campos llave y las referencias `[nombre]` que no existen en el modelo. Solo trae nombres y ubicaciones, nunca el texto de una expresión. En un `.qvw` no aplica, porque no hay campos, y lo dice.
+Reads `extraccion.json` and counts unused fields, key fields and `[name]` references that don't exist in the model. It only returns names and locations, never the text of an expression. It doesn't apply to a `.qvw`, because there are no fields, and it says so.
 
-### Comparar dos extracciones
+### Compare two extractions
 
 ```powershell
-& "${CLAUDE_PLUGIN_DATA}/venv/Scripts/python.exe" -m herramientas.comparar <antes>\extraccion.json <despues>\extraccion.json -o comparacion.md
+& "${CLAUDE_PLUGIN_DATA}/venv/Scripts/python.exe" -m herramientas.comparar <before>\extraccion.json <after>\extraccion.json -o comparacion.md
 ```
 
-Compara script, variables, medidas maestras, objetos, modelo de datos y linaje de dos extracciones de la misma app. Sin `-o`, imprime el Markdown en la consola.
+Compares the script, variables, master measures, objects, data model and lineage of two extractions of the same app. Without `-o`, it prints the Markdown to the console.
 
-### Escanear credenciales
+### Scan for credentials
 
 ```powershell
-& "${CLAUDE_PLUGIN_DATA}/venv/Scripts/python.exe" -m herramientas.escanear_credenciales                 # todos los archivos que git versiona
-& "${CLAUDE_PLUGIN_DATA}/venv/Scripts/python.exe" -m herramientas.escanear_credenciales --staged        # lo preparado para el commit (lo usa el pre-commit)
-& "${CLAUDE_PLUGIN_DATA}/venv/Scripts/python.exe" -m herramientas.escanear_credenciales <archivo> ...   # archivos puntuales, versionados o no
+& "${CLAUDE_PLUGIN_DATA}/venv/Scripts/python.exe" -m herramientas.escanear_credenciales                 # every file tracked by git
+& "${CLAUDE_PLUGIN_DATA}/venv/Scripts/python.exe" -m herramientas.escanear_credenciales --staged        # what is staged for the commit (used by the pre-commit hook)
+& "${CLAUDE_PLUGIN_DATA}/venv/Scripts/python.exe" -m herramientas.escanear_credenciales <file> ...      # specific files, tracked or not
 & "${CLAUDE_PLUGIN_DATA}/venv/Scripts/python.exe" -m herramientas.escanear_credenciales --autotest
 ```
 
-- Sale con `0` si no encuentra nada, `1` si encuentra algo y `2` si no pudo leer un archivo. Sin argumentos ni `--staged` necesita que la carpeta sea un repo git.
-- Cada hallazgo sale como `<ruta>:<línea> <regla>`. Un `.json` se escanea por sus valores, no por su texto, y el hallazgo sale como `<ruta>:<camino en el JSON> credencial`. Nunca imprime el valor.
-- Busca contraseñas y usuarios en cadenas de conexión, URLs con usuario y clave, tokens `Bearer`, encabezados `Authorization` y parámetros como `api_key` o `access_token`. En la carpeta `cambios/` además bloquea listas de identificadores, salvo en la extracción de la copia de trabajo (`cambios/NNN-*/extraccion-<lado>/`), que trae el script tal cual, igual que `modelos/`.
-- **Límite conocido:** si el valor de una contraseña lleva una comilla simple (por ejemplo, la contraseña `it's fine`), la redacción puede dejar visible la parte que sigue a la comilla. Revisa a mano cualquier cadena de conexión con contraseñas que tengan comillas.
+- Exits with `0` if it finds nothing, `1` if it finds something and `2` if it could not read a file. Without arguments or `--staged`, the folder must be a git repo.
+- Each finding is printed as `<path>:<line> <rule>`. A `.json` is scanned by its values, not its text, and the finding is printed as `<path>:<path within the JSON> credencial`. It never prints the value.
+- Looks for passwords and users in connection strings, URLs with user and password, `Bearer` tokens, `Authorization` headers and parameters such as `api_key` or `access_token`. In the `cambios/` folder it also blocks lists of identifiers, except in the extraction of the working copy (`cambios/NNN-*/extraccion-<side>/`), which contains the script as is, just like `modelos/`.
+- **Known limit:** if a password's value contains a single quote (for example, the password `it's fine`), the redaction may leave the part after the quote visible. Manually review any connection string whose password contains quotes.
 
-### Validar un script de carga
-
-```powershell
-& "${CLAUDE_PLUGIN_DATA}/venv/Scripts/python.exe" -m herramientas.validar_script cambios\<NNN-modelo-cambio>\bloque.qvs
-```
-
-- Busca dos clases de error que cortan la recarga y se ven sin los datos: SQL escrito dentro de un `LOAD` (`HAVING`, `Count(*)`, `IS NULL`, `BETWEEN`, `CASE WHEN`, `IN (...)`, `LIMIT`) y bloques `IF`, `FOR`, `SUB`, `DO` o `SWITCH` sin cerrar. Marca además un `ErrorMode = 0` que el script deja puesto, porque desde ahí la recarga ignora cualquier falla.
-- Sale con `0` si no encuentra nada, `1` si encuentra algo y `2` si no pudo leer un archivo. Cada hallazgo sale como `<ruta>:<línea> <regla>: <qué usar>`, y al final dice cuántos `LOAD` revisó.
-- No marca lo que va en un `SQL SELECT`, en un comentario, entre comillas o corchetes, ni en una tabla `Inline`.
-- **Límites conocidos:** no reemplaza una recarga. No comprueba que existan los campos ni las tablas, ni revisa paréntesis, comas o `;` faltantes. Un fragmento sin la palabra `LOAD` no se revisa por SQL, y no expande `$(...)` ni `$(Include=...)`.
-
-### Validar expresiones de front
+### Validate a load script
 
 ```powershell
-& "${CLAUDE_PLUGIN_DATA}/venv/Scripts/python.exe" -m herramientas.validar_expresiones cambios\<NNN-modelo-cambio>\propuesta.md --modelo modelos\<nombre-del-modelo>
+& "${CLAUDE_PLUGIN_DATA}/venv/Scripts/python.exe" -m herramientas.validar_script cambios\<NNN-model-change>\bloque.qvs
 ```
 
-- De una `propuesta.md` revisa los bloques ```` ```qlik ```` de `## Cambios de front`. De un `extraccion.json` revisa las expresiones de objetos, medidas maestras y variables: sirve para auditar una app completa.
-- Busca agregaciones anidadas sin `Aggr()` ni `TOTAL`, dimensiones de `Aggr()` que no son un campo, `TOTAL` fuera de una agregación, comas de un set analysis dentro del parámetro de una variable, comillas y paréntesis sin par, SQL, y `RoundUp` o `RoundDown`, que en Qlik son `Ceil` y `Floor`.
-- Con `--modelo` busca además campos y variables que no existen, y salta las expresiones que la app publicada ya traía. Acepta los campos de `bloque.qvs` y lo que la propuesta declara como `Variable nueva:`, `Medida maestra nueva:` o `Dimensión maestra nueva:`. Un `extraccion.json` trae sus propios campos, así que ahí `--modelo` solo sirve para revisar lo que cambió.
-- Sale con `0`, `1` o `2` igual que el anterior, y nunca imprime la expresión.
-- **Límites conocidos:** no evalúa nada en Qlik, así que no dice si la cifra está bien: eso lo cubren los ítems 14 a 17 del `revisor` y las cifras de control. No mira qué contiene una variable expandida con `$(...)`. En una propuesta, un paréntesis o una comilla sin par sale como aviso y no como hallazgo, porque puede ser un fragmento.
+- Looks for two kinds of error that stop the reload and can be spotted without the data: SQL written inside a `LOAD` (`HAVING`, `Count(*)`, `IS NULL`, `BETWEEN`, `CASE WHEN`, `IN (...)`, `LIMIT`) and unclosed `IF`, `FOR`, `SUB`, `DO` or `SWITCH` blocks. It also flags an `ErrorMode = 0` that the script leaves set, because from then on the reload ignores any failure.
+- Exits with `0` if it finds nothing, `1` if it finds something and `2` if it could not read a file. Each finding is printed as `<path>:<line> <rule>: <what to use>`, and at the end it says how many `LOAD` statements it checked.
+- Does not flag what is inside a `SQL SELECT`, a comment, quotes or brackets, or an `Inline` table.
+- **Known limits:** it does not replace a reload. It doesn't check that the fields or tables exist, or look for missing parentheses, commas or `;`. A fragment without the word `LOAD` is not checked for SQL, and it doesn't expand `$(...)` or `$(Include=...)`.
 
-## Cómo se trabaja con los agentes
+### Validate front-end expressions
 
-La sesión de Claude Code abierta en una carpeta de trabajo actúa como el `lider` (en una carpeta a pedido, desde que escribes `/qlik-agents-kit:lider`): las reglas del kit, que llegan con el plugin al abrir la sesión, lo exigen. Se le habla en lenguaje natural. Los agentes se cargan al abrir la sesión: después de instalar o actualizar el plugin, reinicia Claude Code.
+```powershell
+& "${CLAUDE_PLUGIN_DATA}/venv/Scripts/python.exe" -m herramientas.validar_expresiones cambios\<NNN-model-change>\propuesta.md --modelo modelos\<model-name>
+```
 
-### Inventario de un modelo
+- In a `propuesta.md` it checks the ```` ```qlik ```` blocks under `## Cambios de front`. In an `extraccion.json` it checks the expressions of objects, master measures and variables, which is useful for auditing a whole app.
+- Looks for nested aggregations without `Aggr()` or `TOTAL`, `Aggr()` dimensions that are not a field, `TOTAL` outside an aggregation, set analysis commas inside a variable's parameter, unmatched quotes and parentheses, SQL, and `RoundUp` or `RoundDown`, which in Qlik are `Ceil` and `Floor`.
+- With `--modelo` it also looks for fields and variables that don't exist, and skips expressions the published app already had. It accepts the fields in `bloque.qvs` and what the proposal declares as `Variable nueva:`, `Medida maestra nueva:` or `Dimensión maestra nueva:`. An `extraccion.json` has its own fields, so there `--modelo` is only useful for checking what changed.
+- Exits with `0`, `1` or `2` like the previous tool, and never prints the expression.
+- **Known limits:** it evaluates nothing in Qlik, so it doesn't tell you whether the figure is right: items 14 to 17 of the `revisor`'s checklist and the control figures cover that. It doesn't look at the contents of a variable expanded with `$(...)`. In a proposal, an unmatched parenthesis or quote is reported as a warning and not as a finding, because it may be a fragment.
 
-- "Trabajemos con <nombre del modelo>" y, si no hay ficha, el GUID, la URL de la app o la ruta del `.qvw`: el `lider` deduce la plataforma y pregunta lo que falte.
-- "Extrae el modelo": en Qlik Sense te da el comando para que lo corras tú, porque pide contraseña. En QlikView lo corre el `extractor`.
-- "Confirma el tipo de modelo como <tipo>": queda anotado quién lo confirmó.
-- En modo PR, el `lider` trabaja el inventario en una rama `inventario/<slug>` que abre desde un `main` actualizado.
-- "Cierra el inventario": se escanean los archivos y, con tu confirmación del inventario, el `lider` escribe `ultima_extraccion` en la ficha con la fecha de hoy y la valida con `herramientas.ficha`. En modo PR, después prepara el PR chico.
+## Working with the agents
 
-### Un cambio
+The Claude Code session open in a work folder acts as the `lider` (in an on-demand folder, from the moment you type `/qlik-agents-kit:lider`): the kit's rules, which arrive with the plugin when the session opens, require it. You talk to it in natural language. Agents are loaded when the session opens: after installing or updating the plugin, restart Claude Code.
 
-En los dos modos:
+### Inventory of a model
 
-- "Quiero un cambio en <modelo>: <qué necesitas>": el `lider` crea la carpeta del cambio, te entrevista, el `analista` lee el script, el `verificador` mide los supuestos, el `redactor-cambio` escribe `propuesta.md` y `bloque.qvs`, el `lider` escanea los dos y valida la sintaxis del bloque y de las expresiones de front, y el `revisor` corre el checklist.
-- Si el bloque crea o une tablas, el `redactor-cambio` le agrega trazas: cuántas filas quedaron, si un `Left Join` duplicó y si faltó una fuente opcional. Se leen en el log de la recarga, avisan y no la detienen. Dejan en la app hasta tres variables, `vTrazaFilas`, `vTrazaAntes` y `vTrazaErrores`.
-- El `analista` busca, y el `redactor-cambio` evita, cuatro trampas que no dan error al recargar: tablas que se unen solas por tener los mismos campos, `Not Exists` que descarta filas sin avisar, llaves con `AutoNumber` usadas entre recargas y el mismo QVD leído varias veces.
-- El `revisor` corre el checklist antes de aprobar, y `cambio avanzar … aprobado` no pasa con un ítem en `FALLA` ni con el veredicto `NO APLICAR`. Un supuesto refutado que aceptaste como limitación va en `## Limitaciones conocidas` de la propuesta, y el `revisor` lo marca `PASA CON LIMITACIÓN`.
-- "Ya apliqué el cambio en mi copia y recargué": solo tú lo dices. Antes de avanzar, el `lider` te pide una cifra de la parte nueva (la fila, la rama o el campo que agrega el cambio), porque las cifras de lo que no cambió no prueban que lo nuevo quedó puesto. Después pide la reextracción de la copia de trabajo, que corres tú en una terminal de PowerShell, y la compara.
-- Si en Claude Code tienes un servidor MCP llamado `qlik-consulta`, el `lider` lee él mismo las cifras de control en la copia de trabajo y tú confirmas una contra tu pantalla. Es opcional y no viene con el kit. A diferencia de las herramientas del kit, ese servidor abre la app con sus datos, y lo que lee entra a la conversación: cada app la habilitas tú.
-- "Confirmo las cifras en el front": cierra la verificación.
-- "Ya publiqué": solo tú lo dices, y el `lider` te pide la reextracción de la app publicada con el comando exacto, lanza al `extractor` y después al `documentador`, que escribe `ultima_extraccion`, `observaciones.md` y `## Reextracción publicada`.
+- "Let's work on <model name>" and, if there is no model sheet, the GUID, the app's URL or the path to the `.qvw`: the `lider` works out the platform and asks for whatever is missing.
+- "Extract the model": for Qlik Sense it gives you the command to run yourself, because it asks for a password. For QlikView, the `extractor` runs it.
+- "Confirm the model type as <type>": it records who confirmed it.
+- In PR mode, the `lider` works on the inventory in an `inventario/<slug>` branch opened from an up-to-date `main`.
+- "Close the inventory": the files are scanned and, once you confirm the inventory, the `lider` writes today's date to `ultima_extraccion` in the model sheet and validates it with `herramientas.ficha`. In PR mode, it then prepares the small PR.
 
-**En modo local**, la aprobación es tuya: "apruebo la propuesta" lleva el cambio a `aprobado`, y el Historial anota quién lo confirmó. No hay ramas, commits, push ni PR. Si usas git en la carpeta, los commits los haces tú.
+### A change
 
-**En modo PR:**
+In both modes:
 
-- El `lider` abre la rama `cambio/NNN-<modelo>-<cambio>` desde un `main` actualizado (con `git switch -c cambio/...`) y crea ahí la carpeta del cambio. Nunca commitea ni pushea estando en `main`.
-- "Sube la rama y abre el PR": solo lo hace si se lo pides, y el PR queda con su número en la propuesta. Se abre **como borrador**, porque se mergea recién al final del ciclo, y GitHub no deja mergear un borrador. El PR es el que aprueba el aprobador de `config/aprobadores.json`, a mano en GitHub, con un comentario que diga exactamente `Aprobado <sha>`, sin punto ni texto extra. Si el comentario no vale, `cambio aprobacion` dice por qué. Ningún agente escribe un comentario `Aprobado` ni aprueba un PR, y un hook bloquea los comandos `gh` que lo harían.
-- La numeración `NNN` sale de las carpetas de `cambios/` en tu rama, así que dos ramas abiertas en paralelo pueden sacar el mismo número. El que mergea segundo renumera su carpeta (y su rama) antes del merge.
-- "Haz el merge": hay dos aprobaciones. La primera es la del bloque, al pasar a `aprobado`, y su sha queda en el Historial de la propuesta. Cada estado siguiente se commitea en la rama y mueve el último commit del PR, así que después de `archivado` el aprobador aprueba de nuevo ese último commit. El `lider` vuelve a correr `herramientas.cambio aprobacion <pr> --cambio cambios\<NNN-modelo-cambio>`, que exige un PR abierto contra `main`, que toque la carpeta del cambio y con la aprobación sobre su último commit. Si sale con 0 y tú se lo pides, pasa el PR a listo con `gh pr ready` y hace el merge.
+- "I want a change in <model>: <what you need>": the `lider` creates the change folder and interviews you, the `analista` reads the script, the `verificador` measures the assumptions, the `redactor-cambio` writes `propuesta.md` and `bloque.qvs`, the `lider` scans both and validates the syntax of the block and the front-end expressions, and the `revisor` runs the checklist.
+- If the block creates or joins tables, the `redactor-cambio` adds traces to it: how many rows resulted, whether a `Left Join` duplicated rows and whether an optional source was missing. You read them in the reload log; they warn and don't stop the reload. They leave up to three variables in the app: `vTrazaFilas`, `vTrazaAntes` and `vTrazaErrores`.
+- The `analista` looks for, and the `redactor-cambio` avoids, four traps that raise no error on reload: tables that concatenate by themselves because they have the same fields, `Not Exists` silently discarding rows, `AutoNumber` keys used across reloads and the same QVD read several times.
+- The `revisor` runs the checklist before approval, and `cambio avanzar … aprobado` does not go through with an item in `FALLA` (fail) or with the verdict `NO APLICAR` (do not apply). A refuted assumption that you accepted as a limitation goes under `## Limitaciones conocidas` in the proposal, and the `revisor` marks it `PASA CON LIMITACIÓN` (passes with a limitation).
+- "I applied the change in my copy and reloaded": only you say this. Before moving on, the `lider` asks you for a figure from the new part (the row, branch or field the change adds), because figures for what didn't change don't prove that the new part is in place. It then asks for the re-extraction of the working copy, which you run in a PowerShell terminal, and compares it.
+- If you have an MCP server named `qlik-consulta` in Claude Code, the `lider` reads the control figures in the working copy itself and you confirm one against your screen. It is optional and does not come with the kit. Unlike the kit's tools, that server opens the app with its data, and what it reads enters the conversation: you enable it for each app.
+- "I confirm the figures in the front end": closes the verification.
+- "I published it": only you say this. The `lider` asks you for the re-extraction of the published app with the exact command, launches the `extractor` and then the `documentador`, which writes `ultima_extraccion`, `observaciones.md` and `## Reextracción publicada`.
 
-## Agentes
+**In local mode**, the approval is yours: "I approve the proposal" moves the change to `aprobado` (approved), and the proposal's `Historial` section records who confirmed it. There are no branches, commits, pushes or PRs. If you use git in the folder, you make the commits.
 
-| Agente | Rol | Escribe | Modelo |
+**In PR mode:**
+
+- The `lider` opens the branch `cambio/NNN-<model>-<change>` from an up-to-date `main` (with `git switch -c cambio/...`) and creates the change folder there. It never commits or pushes while on `main`.
+- "Push the branch and open the PR": it only does this if you ask, and the PR number is recorded in the proposal. It is opened **as a draft**, because it is only merged at the end of the cycle, and GitHub doesn't allow merging a draft. The approver in `config/aprobadores.json` approves the PR, by hand on GitHub, with a comment that says exactly `Aprobado <sha>`, in Spanish, with no period or extra text. If the comment is not valid, `cambio aprobacion` says why. No agent writes an `Aprobado` comment or approves a PR, and a hook blocks the `gh` commands that would.
+- The `NNN` number comes from the folders in `cambios/` on your branch, so two branches open in parallel can get the same number. Whoever merges second renumbers their folder (and their branch) before the merge.
+- "Merge it": there are two approvals. The first is for the block, when it moves to `aprobado`, and its sha is recorded in the proposal's `Historial`. Each later status is committed on the branch and moves the PR's last commit, so after `archivado` (archived) the approver approves that last commit again. The `lider` runs `herramientas.cambio aprobacion <pr> --cambio cambios\<NNN-model-change>` again, which requires an open PR against `main` that touches the change folder and has the approval on its last commit. If it exits with 0 and you ask for it, the `lider` marks the PR as ready with `gh pr ready` and merges it.
+
+## Agents
+
+| Agent | Role | Writes | Model |
 |---|---|---|---|
-| `lider` | Identifica plataforma y modelo, decide el paso, conversa, se detiene en cada puerta | La línea `PR:` del cambio; el estado solo con `cambio avanzar`. De la ficha, lo que la persona confirma y `ultima_extraccion` al cerrar un inventario | la sesión |
-| `extractor` | Corre el extractor de la plataforma, el escaneo y el generador; reporta cobertura | `modelos/<slug>/` o `cambios/NNN/extraccion-*` | haiku |
-| `analista` | Lee el script sobre un eje (modelo de datos, cifras, rendimiento...) | Nada; devuelve hallazgos | opus en modelo de datos y cifras, sonnet en el resto |
-| `redactor-cambio` | Escribe `propuesta.md` y `bloque.qvs` | Esos dos archivos | opus |
-| `verificador` | Mide supuestos contra los QVD con `qvd.py` | `supuestos.md` | haiku |
-| `revisor` | Revisa el bloque antes de aprobar y la reextracción contra la propuesta después | `verificacion.md` | sonnet |
-| `documentador` | Al archivar, sobre la reextracción ya hecha, regenera el catálogo y actualiza `ultima_extraccion`, `observaciones.md` y `verificacion.md` | `modelos/<slug>/` | sonnet |
+| `lider` | Identifies platform and model, decides the step, talks with you, stops at each gate | The change's `PR:` line; the status only with `cambio avanzar`. In the model sheet, what the person confirms and `ultima_extraccion` when closing an inventory | the session's |
+| `extractor` | Runs the platform's extractor, the scan and the generator; reports coverage | `modelos/<slug>/` or `cambios/NNN/extraccion-*` | haiku |
+| `analista` | Reads the script along one axis (data model, figures, performance...) | Nothing; returns findings | opus for data model and figures, sonnet for the rest |
+| `redactor-cambio` | Writes `propuesta.md` and `bloque.qvs` | Those two files | opus |
+| `verificador` | Measures assumptions against the QVDs with `qvd.py` | `supuestos.md` | haiku |
+| `revisor` | Reviews the block before approval and, afterwards, the re-extraction against the proposal | `verificacion.md` | sonnet |
+| `documentador` | On archiving, with the re-extraction already done, regenerates the catalog and updates `ultima_extraccion`, `observaciones.md` and `verificacion.md` | `modelos/<slug>/` | sonnet |
 
-Los subagentes vienen con el plugin y se lanzan con el prefijo, como `qlik-agents-kit:extractor`. El modelo de cada uno lo fija el `lider` en la llamada, no el archivo del agente. Ningún agente escribe en Qlik: `bloque.qvs` lo aplica una persona.
+The subagents come with the plugin and are launched with the prefix, as in `qlik-agents-kit:extractor`. The `lider` sets each one's model in the call, not the agent's file. No agent writes to Qlik: a person applies `bloque.qvs`.
 
-## Reglas
+## Rules
 
-Las reglas de uso están en [reglas.md](reglas.md) y llegan a cada sesión con el plugin. En modo PR, nada llega a `main` sin aprobación registrada en el PR.
+The rules of use are in [reglas.md](reglas.md) (in Spanish) and reach every session with the plugin. In PR mode, nothing reaches `main` without an approval recorded in the PR.
 
-Para desarrollar el plugin, [CLAUDE.md](CLAUDE.md) es la guía de este repo.
+To develop the plugin, [CLAUDE.md](CLAUDE.md) (in Spanish) is this repo's guide.
 
-## Licencia
+## License
 
 [MIT](LICENSE).

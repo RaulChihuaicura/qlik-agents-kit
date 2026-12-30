@@ -123,8 +123,12 @@ def _hook():
     return modulo
 
 
+# README.md (inglés) es el que GitHub muestra por defecto; README.es.md es la versión en español.
+READMES = (RAIZ / "README.md", RAIZ / "README.es.md")
+
+
 def _readme():
-    return (RAIZ / "README.md").read_text(encoding="utf-8")
+    return (RAIZ / "README.es.md").read_text(encoding="utf-8")
 
 
 def _seccion_md(texto, titulo):
@@ -161,13 +165,13 @@ def test_lider_dueno_de_ultima_extraccion_en_inventario():
 
 def test_comando_del_ciclo_usa_el_python_del_venv():
     suelto = re.compile(r"(?<![/\\])python -m herramientas\.cambio")
-    for ruta in (AGENTES / "lider.md", RAIZ / "CLAUDE.md", RAIZ / "README.md"):
+    for ruta in (AGENTES / "lider.md", RAIZ / "CLAUDE.md", *READMES):
         assert not suelto.search(ruta.read_text(encoding="utf-8")), ruta.name
 
 
 def test_documentos_no_nombran_metodos_de_escritura():
     patron = _hook().PATRON_METODOS
-    rutas = [RAIZ / "CLAUDE.md", RAIZ / "README.md", *AGENTES.glob("*.md")]
+    rutas = [RAIZ / "CLAUDE.md", *READMES, *AGENTES.glob("*.md")]
     nombrados = {r.name: patron.findall(r.read_text(encoding="utf-8")) for r in rutas}
     assert {k: v for k, v in nombrados.items() if v} == {}
 
@@ -209,7 +213,7 @@ def _lider():
 
 
 def _documentos_de_uso():
-    return [*AGENTES.glob("*.md"), RAIZ / "README.md", RAIZ / "commands" / "iniciar.md",
+    return [*AGENTES.glob("*.md"), *READMES, RAIZ / "commands" / "iniciar.md",
             RAIZ / "docs" / "checklist-instalacion.md"]
 
 
@@ -260,7 +264,7 @@ def test_reglas_apuntan_al_lider():
 
 def test_readme_instalacion_del_plugin():
     texto = _readme()
-    # La fuente de GitHub es <login>/qlik-agents-kit; el login no se escribe fuera del README.
+    # La fuente de GitHub es <login>/qlik-agents-kit; el login no se escribe fuera de los README.
     assert re.search(r"claude plugin install qlik-agents-kit --marketplace [\w-]+/qlik-agents-kit\b", texto)
     for linea in (r"claude plugin install qlik-agents-kit --marketplace C:\ruta\a\qlik-agents-kit",
                   "claude plugin update qlik-agents-kit", "/qlik-agents-kit:iniciar"):
@@ -274,10 +278,42 @@ def test_readme_instalacion_del_plugin():
             assert "desarrollar" in linea, linea
 
 
-def test_readme_enlaza_solo_archivos_que_existen():
-    for destino in re.findall(r"\]\(([^)#]+)\)", _readme()):
-        if "://" not in destino:
-            assert (RAIZ / destino).exists(), destino
+def _enlaces(texto):
+    return [d for d in re.findall(r"\]\(([^)#]+)\)", texto) if "://" not in d]
+
+
+@pytest.mark.parametrize("ruta", READMES, ids=lambda r: r.name)
+def test_readme_enlaza_solo_archivos_que_existen(ruta):
+    for destino in _enlaces(ruta.read_text(encoding="utf-8")):
+        assert (RAIZ / destino).exists(), destino
+
+
+@pytest.mark.parametrize("ruta", READMES, ids=lambda r: r.name)
+def test_readme_anclas_internas_existen(ruta):
+    texto = ruta.read_text(encoding="utf-8")
+    titulos = re.findall(r"^#+ (.+)$", texto, re.MULTILINE)
+    anclas = {re.sub(r"[^\w\- ]", "", t.lower()).replace(" ", "-") for t in titulos}
+    assert set(re.findall(r"\]\(#([^)]+)\)", texto)) <= anclas
+
+
+def test_readme_selector_de_idioma():
+    ingles, espanol = (r.read_text(encoding="utf-8").splitlines()[2] for r in READMES)
+    assert ingles == "**English** | [Español](README.es.md)"
+    assert espanol == "[English](README.md) | **Español**"
+
+
+def test_readme_las_dos_versiones_van_alineadas():
+    # Un cambio en un idioma obliga a llevarlo al otro: mismas secciones, viñetas, herramientas y enlaces.
+    def estructura(ruta):
+        texto = ruta.read_text(encoding="utf-8")
+        return {
+            "secciones": re.findall(r"^(#+) ", texto, re.MULTILINE),
+            "vinetas": len(re.findall(r"^(?:- |\d+\. )", texto, re.MULTILINE)),
+            "herramientas": sorted(re.findall(r"-m herramientas\.(\w+)", texto)),
+            "enlaces": sorted(d for d in _enlaces(texto) if not d.startswith("README")),
+        }
+    ingles, espanol = map(estructura, READMES)
+    assert ingles == espanol
 
 
 def test_checklist_instalacion():
