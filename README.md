@@ -14,9 +14,14 @@ El plugin es la herramienta. Tu trabajo vive en otra parte, en una **carpeta de 
 
 ## Instalación
 
-En PowerShell, con cualquiera de las dos fuentes. Desde una carpeta es una sola línea; desde GitHub son tres, porque antes hay que dejar guardada la credencial.
+**Desde GitHub.** Dentro de Claude Code, agrega el marketplace (una sola vez) e instala el plugin:
 
-**Desde GitHub:**
+```
+/plugin marketplace add RaulChihuaicura/qlik-agents-kit
+/plugin install qlik-agents-kit@qlik-agents-kit
+```
+
+O en una sola línea, desde PowerShell:
 
 ```powershell
 claude plugin install qlik-agents-kit --marketplace RaulChihuaicura/qlik-agents-kit
