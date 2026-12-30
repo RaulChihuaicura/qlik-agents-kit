@@ -399,3 +399,43 @@ def test_cifras_en_vivo_no_abre_puertas():
 def test_revisor_distingue_la_cifra_leida_en_vivo():
     _, _, texto = _partes("revisor")
     assert "leída en vivo" in texto and "última recarga" in texto
+
+
+def _trampas(nombre):
+    _, _, texto = _partes(nombre)
+    return texto.split("## Trampas del script de carga")[1].split("\n## ")[0]
+
+
+@pytest.mark.parametrize("nombre", ["analista", "redactor-cambio"])
+def test_trampas_del_script_de_carga(nombre):
+    seccion = _trampas(nombre)
+    for trampa in ("Concatenación automática", "`Not Exists`", "`AutoNumber`", "mismo QVD"):
+        assert trampa in seccion, trampa
+    assert "`NoConcatenate`" in seccion and "`Hash128`" in seccion
+
+
+def test_analista_no_da_por_medido_lo_que_no_se_ve_en_el_codigo():
+    seccion = _trampas("analista")
+    assert "eje 2" in seccion and "log de la recarga" in seccion
+    assert "SUPUESTO" in seccion and "HECHO" in seccion
+
+
+def test_los_ejemplos_de_trampas_pasan_el_validador():
+    from herramientas.validar_script import validar
+    bloques = re.findall(r"```qlik\n(.*?)```", _trampas("redactor-cambio"), re.S)
+    assert bloques
+    for bloque in bloques:
+        assert validar(bloque)["hallazgos"] == []
+
+
+def test_revisor_busca_las_trampas_en_el_item_3():
+    _, _, texto = _partes("revisor")
+    item = next(linea for linea in texto.splitlines() if linea.startswith("3. No introduce"))
+    for trampa in ("`NoConcatenate`", "`Not Exists`", "`AutoNumber`"):
+        assert trampa in item
+
+
+@pytest.mark.parametrize("nombre", ["analista", "redactor-cambio"])
+def test_not_exists_sobre_un_resident_no_carga_nada(nombre):
+    linea = next(x for x in _trampas(nombre).splitlines() if x.startswith("- **`Not Exists`"))
+    assert "`RESIDENT`" in linea and "ninguna fila" in linea

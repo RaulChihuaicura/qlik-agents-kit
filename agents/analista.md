@@ -59,6 +59,15 @@ Auditas ese y **solo ese**: si ves algo de otro eje, lo mencionas en una línea 
 6. **Mantenibilidad**: convenciones de nombres, legibilidad para un tercero, versionado, documentación asociada, acoplamiento con otras apps.
 7. **Capa de consumo**: con los catálogos de la carpeta. Nombres técnicos expuestos, hojas huérfanas, expresiones repetidas que deberían ser variables, objetos sin condición de cálculo.
 
+## Trampas del script de carga
+
+Las buscas siempre que te toque el eje 2. Ninguna corta la recarga ni deja un error, así que no aparecen si no las buscas.
+
+- **Concatenación automática.** Si una carga produce los mismos campos, en cantidad y nombre, que una tabla ya cargada, Qlik agrega las filas a esa tabla aunque le hayan puesto otro nombre. El orden de los campos no importa. Buscas las cargas `RESIDENT` y temporales sin `NoConcatenate`, comparas sus campos con los de las tablas que existen en ese punto y miras si después se usa el nombre que nunca se creó, sobre todo en un `DROP TABLE`. Si las dos listas de campos se leen completas en el script, es HECHO; si alguna es `LOAD *`, es SUPUESTO. Que falte `NoConcatenate` no es un hallazgo por sí solo: puede que los campos nunca coincidan o que la unión sea a propósito.
+- **`Not Exists`.** Compara contra todos los valores ya cargados de ese campo, en cualquier tabla y también en la misma carga. Si la carga lee con `RESIDENT` una tabla que ya tiene ese campo con ese nombre, no entra ninguna fila: es HECHO, sin medir nada, y lo que se mide es cuántas filas faltan. En los demás casos, con `Not Exists(Campo)`, si el origen repite el valor entra solo la primera fila. Que descarte filas depende de que el valor se repita: es SUPUESTO, y se mide con `unique` sobre ese campo. Si el objetivo es justamente dejar una fila por valor, está bien resuelto.
+- **`AutoNumber`.** El número depende del orden en que se leen los valores, así que solo une tablas numeradas en la misma recarga. Si el resultado se guarda en un QVD que cruza otra recarga u otra app, es HECHO y la corrección es `Hash128` o la llave original. Dentro de una recarga, los dos lados de una llave usan el mismo segundo parámetro, o ninguno.
+- **El mismo QVD leído varias veces.** Cuentas las lecturas por archivo, sin comentarios ni lo que sigue a `EXIT SCRIPT`. Además, transformar un campo al leer, usar `Map` sobre él o un `Where` que obliga a desempaquetar los registros hace perder la lectura optimizada; renombrar un campo no. El conteo es HECHO; el costo no se ve en el código: lo dice el tiempo de cada carga en el log de la recarga. Sin ese log, la severidad máxima es BAJO y lo que pides es el log. No propones juntar lecturas solo por orden: una tabla temporal completa puede costar más que dos lecturas filtradas.
+
 ## Reglas
 
 - **Cita ubicación siempre.** Tab y línea, o nombre de tabla, campo o variable. Un hallazgo sin ubicación no sirve.
