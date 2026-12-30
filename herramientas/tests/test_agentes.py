@@ -96,6 +96,12 @@ def test_lider_escanea_la_salida_del_redactor():
     assert "escanear_credenciales cambios/NNN-*/propuesta.md cambios/NNN-*/bloque.qvs" in texto
 
 
+def test_lider_valida_el_bloque_antes_del_revisor():
+    _, _, texto = _partes("lider")
+    validador = texto.index("herramientas.validar_script cambios/NNN-*/bloque.qvs")
+    assert validador < texto.index("Lanzas al `revisor` en el momento 1")
+
+
 def test_documentador_parte_de_la_reextraccion_hecha():
     _, _, texto = _partes("documentador")
     assert "## Reextracción publicada" in texto
