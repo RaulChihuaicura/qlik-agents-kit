@@ -344,3 +344,30 @@ def test_checklist_del_revisor_numerado_y_con_su_conteo():
     assert "**Expresiones de front**" in lista
     assert "17 ítems · X pasa" in texto
     assert "doce" not in texto.lower()
+
+
+def _trazas_del_redactor():
+    _, _, texto = _partes("redactor-cambio")
+    seccion = texto.split("## Trazas")[1].split("\n## ")[0]
+    return seccion, re.findall(r"```qlik\n(.*?)```", seccion, re.S)
+
+
+def test_las_trazas_del_redactor_pasan_el_validador():
+    from herramientas.validar_script import validar
+    _, piezas = _trazas_del_redactor()
+    assert len(piezas) == 3
+    for pieza in piezas:
+        assert "TRACE " in pieza and validar(pieza)["hallazgos"] == []
+
+
+def test_las_trazas_usan_solo_las_variables_que_se_declaran():
+    seccion, piezas = _trazas_del_redactor()
+    usadas = set(re.findall(r"\bv[A-Z]\w+", "".join(piezas)))
+    assert usadas == {"vTrazaFilas", "vTrazaAntes", "vTrazaErrores"}
+    prosa = re.sub(r"```qlik.*?```", "", seccion, flags=re.S)
+    assert all(f"`{v}`" in prosa for v in usadas)
+
+
+def test_revisor_acepta_las_trazas_y_vigila_errormode():
+    _, _, texto = _partes("revisor")
+    assert "`TRACE`" in texto and "`ErrorMode = 0`" in texto

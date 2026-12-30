@@ -187,7 +187,7 @@ Compara script, variables, medidas maestras, objetos, modelo de datos y linaje d
 & "${CLAUDE_PLUGIN_DATA}/venv/Scripts/python.exe" -m herramientas.validar_script cambios\<NNN-modelo-cambio>\bloque.qvs
 ```
 
-- Busca dos clases de error que cortan la recarga y se ven sin los datos: SQL escrito dentro de un `LOAD` (`HAVING`, `Count(*)`, `IS NULL`, `BETWEEN`, `CASE WHEN`, `IN (...)`, `LIMIT`) y bloques `IF`, `FOR`, `SUB`, `DO` o `SWITCH` sin cerrar.
+- Busca dos clases de error que cortan la recarga y se ven sin los datos: SQL escrito dentro de un `LOAD` (`HAVING`, `Count(*)`, `IS NULL`, `BETWEEN`, `CASE WHEN`, `IN (...)`, `LIMIT`) y bloques `IF`, `FOR`, `SUB`, `DO` o `SWITCH` sin cerrar. Marca además un `ErrorMode = 0` que el script deja puesto, porque desde ahí la recarga ignora cualquier falla.
 - Sale con `0` si no encuentra nada, `1` si encuentra algo y `2` si no pudo leer un archivo. Cada hallazgo sale como `<ruta>:<línea> <regla>: <qué usar>`, y al final dice cuántos `LOAD` revisó.
 - No marca lo que va en un `SQL SELECT`, en un comentario, entre comillas o corchetes, ni en una tabla `Inline`.
 - **Límites conocidos:** no reemplaza una recarga. No comprueba que existan los campos ni las tablas, ni revisa paréntesis, comas o `;` faltantes. Un fragmento sin la palabra `LOAD` no se revisa por SQL, y no expande `$(...)` ni `$(Include=...)`.
@@ -221,6 +221,7 @@ La sesión de Claude Code abierta en una carpeta de trabajo actúa como el `lide
 En los dos modos:
 
 - "Quiero un cambio en <modelo>: <qué necesitas>": el `lider` crea la carpeta del cambio, te entrevista, el `analista` lee el script, el `verificador` mide los supuestos, el `redactor-cambio` escribe `propuesta.md` y `bloque.qvs`, el `lider` escanea los dos y valida la sintaxis del bloque y de las expresiones de front, y el `revisor` corre el checklist.
+- Si el bloque crea o une tablas, el `redactor-cambio` le agrega trazas: cuántas filas quedaron, si un `Left Join` duplicó y si faltó una fuente opcional. Se leen en el log de la recarga, avisan y no la detienen. Dejan en la app hasta tres variables, `vTrazaFilas`, `vTrazaAntes` y `vTrazaErrores`.
 - El `revisor` corre el checklist antes de aprobar, y `cambio avanzar … aprobado` no pasa con un ítem en `FALLA` ni con el veredicto `NO APLICAR`. Un supuesto refutado que aceptaste como limitación va en `## Limitaciones conocidas` de la propuesta, y el `revisor` lo marca `PASA CON LIMITACIÓN`.
 - "Ya apliqué el cambio en mi copia y recargué": solo tú lo dices. Antes de avanzar, el `lider` te pide una cifra de la parte nueva (la fila, la rama o el campo que agrega el cambio), porque las cifras de lo que no cambió no prueban que lo nuevo quedó puesto. Después pide la reextracción de la copia de trabajo, que corres tú en una terminal de PowerShell, y la compara.
 - "Confirmo las cifras en el front": cierra la verificación.

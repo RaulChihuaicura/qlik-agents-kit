@@ -86,6 +86,20 @@ def test_un_load_dentro_de_un_bloque_se_revisa():
     assert _reglas("IF 1 = 1 THEN\nLOAD Count(*) as n Resident V;\nEND IF") == [(2, "count-asterisco")]
 
 
+def test_errormode_0_sin_restaurar():
+    assert _reglas("SET ErrorMode = 0;\nLOAD a Resident V;") == [(1, "errormode-abierto")]
+    assert _reglas("SET ErrorMode=0;\nSET ErrorMode=1;\nlet errormode = 0;") == [(3, "errormode-abierto")]
+    assert _reglas("SET ErrorMode=0;\nIF 1 = 1 THEN\nSET ErrorMode='0';\nEND IF") == [(3, "errormode-abierto")]
+
+
+def test_errormode_restaurado_o_sin_tocar():
+    assert _reglas("SET ErrorMode = 0;\nLOAD a Resident V;\nSET ErrorMode = 1;") == []
+    assert _reglas("SET ErrorMode = 2;") == []
+    assert _reglas("SET ErrorMode=0; LOAD a Resident V; SET ErrorMode=1;") == []
+    assert _reglas("SET ErrorMode=1; /* x */ SET ErrorMode=0; // SET ErrorMode=1;") == [(1, "errormode-abierto")]
+    assert _reglas("// SET ErrorMode = 0;\nTRACE SET ErrorMode = 0;") == []
+
+
 def test_cuenta_los_load_revisados():
     r = validar("LOAD a Resident V;\nSQL SELECT 1;\nT: LOAD b;\nLOAD c Resident V;")
     assert r["loads"] == 3
