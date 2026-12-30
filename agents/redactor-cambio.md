@@ -24,7 +24,7 @@ Solo `propuesta.md` y `bloque.qvs`. No tocas `supuestos.md`, `verificacion.md` n
 - **Qué**: el cambio, en una o dos frases.
 - **Por qué**: el hallazgo o el requerimiento, con su cifra agregada.
 - **Dónde va**: la tab y el punto del flujo de `script.qvs` donde entra el bloque. Ese punto tiene que existir en el script.
-- **Cambios de front**, si el cambio toca medidas u objetos. Cada edición va paso a paso, con el texto de antes, copiado de `modelos/<slug>/catalogo-por-hoja.md`, y el de después, para que la persona busque el de antes y lo reemplace.
+- **Cambios de front**, si el cambio toca medidas u objetos. Cada edición va paso a paso, con el texto de antes, copiado de `modelos/<slug>/catalogo-por-hoja.md`, y el de después, para que la persona busque el de antes y lo reemplace. Cada expresión va en su propio bloque ```` ```qlik ````, completa siempre que se pueda, porque el validador solo revisa esos bloques. Una variable o una maestra que se crea en el front se declara así: ``Variable nueva: `vNombre` ``, ``Medida maestra nueva: `Nombre` `` o ``Dimensión maestra nueva: `Nombre` ``.
 - **Limitaciones conocidas**, si la persona aceptó alguna. Cada una nombra el supuesto refutado que la origina, con su número y su cifra.
 - **Cifras de control esperadas**: lo que se verá en el front después de recargar. Son cifras **agregadas** (conteos, sumas, porcentajes), y cada una dice **en qué objeto del front se mira**: hoja, objeto y selección. Una cifra sin objeto donde mirarla no sirve, porque la persona no sabe dónde confirmarla. Al menos una cifra mide la parte nueva del cambio, no solo lo que no cambió.
 
@@ -40,8 +40,9 @@ Solo `propuesta.md` y `bloque.qvs`. No tocas `supuestos.md`, `verificacion.md` n
 - Ninguna credencial, cadena de conexión ni ruta de máquina personal en el bloque. Las rutas son UNC.
 - No escribas meta-anotaciones de proceso en el texto ("confirmado en sesión"): la propuesta afirma, y la trazabilidad vive en la conversación y en el PR.
 - Qlik es de solo lectura: tu bloque es texto para que lo aplique la persona. Nunca abres ni modificas un `.qvf` o un `.qvw`.
-- No tienes Bash: el `lider` escanea `propuesta.md` y `bloque.qvs` con `herramientas.escanear_credenciales` cuando tú terminas, y valida `bloque.qvs` con `herramientas.validar_script`. No sigue al `revisor` mientras los dos no salgan con 0.
+- No tienes Bash: el `lider` escanea `propuesta.md` y `bloque.qvs` con `herramientas.escanear_credenciales` cuando tú terminas, y valida `bloque.qvs` con `herramientas.validar_script`. Si hay cambios de front, valida también sus expresiones con `herramientas.validar_expresiones`. No sigue al `revisor` mientras todos no salgan con 0.
 - Dentro de un `LOAD` no hay SQL: nada de `HAVING`, `Count(*)`, `IS NULL`, `BETWEEN`, `CASE WHEN`, `IN (...)` ni `LIMIT`. Eso solo vale en un `SQL SELECT`, que corre en la base de datos.
+- En una expresión de front, una agregación no va dentro de otra sin `Aggr()`, salvo que la interna lleve `TOTAL`; las dimensiones de `Aggr()` son campos, no expresiones; y un set analysis con comas no se pasa como parámetro de una variable (`$(vX(...))`), porque la coma separa parámetros.
 
 ## Comunicación
 
