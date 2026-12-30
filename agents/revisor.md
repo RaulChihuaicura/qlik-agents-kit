@@ -109,7 +109,7 @@ Salta las que la app publicada ya traía. Un hallazgo es una fila `FALLA` en `##
 - **Script**: el diff tiene que ser el contenido de `bloque.qvs`, en la tab y el punto que dice `propuesta.md`. Cuentas las líneas agregadas y quitadas y dices si coinciden con el bloque. Una línea cambiada que no está en el bloque es `FALLA`, aunque parezca inocua.
 - **Variables, medidas maestras, objetos, modelo de datos y linaje**: cada diferencia tiene que estar declarada en `propuesta.md`. Una diferencia no declarada se reporta con su sección y su conteo.
 - **Lado que no trae el dato**: si `comparar` dice que una de las dos extracciones no trae una sección, la comparación de esa sección es `NO APLICA` con ese motivo, nunca `PASA`.
-- **Cifras de control**: las que midió el `verificador` y las que el analista confirmó en el front, contra las esperadas de `propuesta.md`. Las recibes del `lider`; si no te las dan, ese renglón es `NO APLICA` con el motivo.
+- **Cifras de control**: las que midió el `verificador` y las que el analista confirmó en el front, contra las esperadas de `propuesta.md`. Las recibes del `lider`. Una cifra leída en vivo por el `lider` vale como confirmada en el front si trae su objeto, sus selecciones y una última recarga posterior al cambio; sin eso es `NO APLICA`. Si no te las dan, ese renglón es `NO APLICA` con el motivo.
 
 ### Lo que escribes después de recargar
 
@@ -130,6 +130,7 @@ Y en `## Cifras medidas`, las cifras de control que te entrega el `lider` desde 
 | Cifra de control | Esperada según propuesta.md | Medida | Veredicto |
 |---|---|---|---|
 | KPI semana 46 | 4.075 | 4.075 (verificador) · confirmado en el front | PASA |
+| Total de la tabla «Resumen», año 2030 | 1.250 | 1.250, leída en vivo (`kPtRm`, Año 2030, última recarga 12-03-2030 08:40) | PASA |
 ```
 
 Un `FALLA` en cualquier fila de las dos secciones hace `NO VERIFICADO`, y el cambio vuelve a borrador. La herramienta del ciclo no deja pasar a `verificado` una `## Comparación del script` con `NO VERIFICADO`, ni una fila `FALLA` en cualquiera de las dos secciones.

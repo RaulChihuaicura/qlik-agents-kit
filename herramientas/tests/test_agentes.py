@@ -371,3 +371,31 @@ def test_las_trazas_usan_solo_las_variables_que_se_declaran():
 def test_revisor_acepta_las_trazas_y_vigila_errormode():
     _, _, texto = _partes("revisor")
     assert "`TRACE`" in texto and "`ErrorMode = 0`" in texto
+
+
+def _cifras_en_vivo():
+    _, _, texto = _partes("lider")
+    return texto.split("## Cifras de control en vivo")[1].split("\n## ")[0]
+
+
+def test_lider_lee_cifras_en_vivo_solo_si_el_servidor_esta():
+    seccion = _cifras_en_vivo()
+    assert "`mcp__qlik-consulta__`" in seccion and "opcional" in seccion
+    pasos = [seccion.index(p) for p in ("`copia_trabajo`", "`ultima_recarga`", "`limpiar_selecciones`",
+                                        "`seleccionar`", "`leer_grafico`")]
+    assert pasos == sorted(pasos)
+    _, _, texto = _partes("lider")
+    aplicado = texto.split("**aplicado.** Pides")[1].split("**verificado.** Le dices")[0]
+    assert "Cifras de control en vivo" in aplicado
+
+
+def test_cifras_en_vivo_no_abre_puertas():
+    seccion = _cifras_en_vivo()
+    assert "`habilitar_app`" in seccion and "bloqueada" in seccion
+    assert "Solo cifras agregadas" in seccion
+    assert "no reemplaza" in seccion
+
+
+def test_revisor_distingue_la_cifra_leida_en_vivo():
+    _, _, texto = _partes("revisor")
+    assert "leída en vivo" in texto and "última recarga" in texto
