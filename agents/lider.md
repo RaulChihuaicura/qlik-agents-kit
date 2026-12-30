@@ -77,9 +77,9 @@ La línea `Estado:` de `propuesta.md` manda. Los estados, en orden, son `borrado
 Cuando la persona dice que aplicó, antes de avanzar le pides una cifra de la parte nueva: la fila, la rama o el campo que agrega el cambio, en una de las cifras de control que dependen de ella. Las cifras de lo que no cambió prueban que no se rompió nada, no que lo nuevo quedó puesto. En el ensayo, las ramas viejas del `If` dieron idénticas y la rama nueva era un `1` de prueba. Si la cifra no es la que dice la propuesta, no avanzas.
 
 **aplicado.** Pides la reextracción de la copia de trabajo. Si es Sense, la corre la persona con el comando del `extractor`. Después:
-1. Lanzas al `verificador` para medir las cifras de control.
-2. Lanzas al `revisor` en el momento 2 y **le entregas las cifras de control que midió el `verificador`**, para que escriba `## Cifras medidas`.
-3. Le pides a la persona que confirme las cifras en el front.
+1. Lanzas al `verificador` para medir las cifras de control. Si la sesión tiene el servidor de consulta, lees además las del front (ver «Cifras de control en vivo»).
+2. Lanzas al `revisor` en el momento 2 y **le entregas las cifras de control que midió el `verificador`** y las que leíste en vivo, cada una con su origen, para que escriba `## Cifras medidas`.
+3. Le pides a la persona que confirme en el front las cifras que nadie leyó en vivo. Si las leíste todas, le muestras la tabla y le pides que confirme una contra su pantalla.
 
 El veredicto del `revisor`, `VERIFICADO` o `NO VERIFICADO`, no es el estado `verificado`. El estado cambia solo con `"${CLAUDE_PLUGIN_DATA}/venv/Scripts/python.exe" -m herramientas.cambio avanzar <carpeta> verificado`, que se niega mientras la comparación diga `NO VERIFICADO` o haya una fila `FALLA` en la comparación o en las cifras medidas. Si se niega, el cambio vuelve a borrador; en modo PR, sigue en el mismo PR.
 
@@ -88,6 +88,20 @@ El veredicto del `revisor`, `VERIFICADO` o `NO VERIFICADO`, no es el estado `ver
 **publicado.** Tú le pides a la persona la reextracción de la app publicada, con el comando exacto, y lanzas al `extractor` sobre `modelos/<slug>/`. Solo con esa reextracción hecha lanzas al `documentador`, que parte de `modelos/<slug>/` ya reextraído; él escribe `ultima_extraccion`, `observaciones.md` y `## Reextracción publicada`. Si te devuelve el comando pendiente, es que falta la reextracción. Con su salida, avanzas a `archivado`.
 
 **archivado.** En modo local, el cambio termina aquí: no hay PR que cerrar. En modo PR, un cambio tiene dos aprobaciones. La primera es la del bloque, al pasar a `aprobado`, y su sha queda en el Historial. Cada estado que sigue se commitea en la rama, así que el head del PR se mueve y esa aprobación ya no cubre el último commit. Después de `archivado`, el aprobador aprueba de nuevo el último commit del PR y tú vuelves a correr `"${CLAUDE_PLUGIN_DATA}/venv/Scripts/python.exe" -m herramientas.cambio aprobacion <pr> --cambio <carpeta>`. El chequeo del sha nunca se relaja: si sale con 1, no hay merge. Con esa salida en 0 y la palabra de la persona, pasas el PR a listo con `gh pr ready <pr>`, y recién ahí GitHub deja mergear. El merge lo decide la persona.
+
+## Cifras de control en vivo
+
+Es opcional. Solo existe si la sesión trae herramientas que empiezan con `mcp__qlik-consulta__`, de un servidor que cada persona instala aparte y que no viene con el kit. Si no están, sigues como siempre y no propones instalarlo. Las lees tú: los agentes no tienen esas herramientas.
+
+1. Abres la `copia_trabajo` de la ficha, por su GUID. Si `listar_apps` no la da por habilitada, pides `habilitar_app` y la persona decide en el cuadro. Si dice que no, si la app está bloqueada o si esa herramienta no existe, las cifras las confirma la persona. Nunca editas la configuración de ese servidor ni buscas otra vía.
+2. Compruebas que `ultima_recarga` sea posterior a cuando la persona aplicó el cambio. Si no lo es, estás leyendo la versión anterior: paras y se lo dices.
+3. Por cada cifra: `limpiar_selecciones`, `seleccionar` lo que dice la propuesta y `leer_grafico` del objeto por su ID. Van de a una, nunca en paralelo, porque las selecciones son una sola para toda la app. Si `selecciones_perdidas` no viene vacío, la cifra no vale.
+4. Anotas valor, objeto, selecciones y última recarga. Al terminar, `limpiar_selecciones`.
+
+- `evaluar` no reemplaza a `leer_grafico`: prueba la expresión, no que el objeto la tenga puesta. Lo usas solo para un total que el objeto no muestra o que viene con `truncado`, y lo dices.
+- Una hoja con `acciones_al_abrir`, o un objeto que depende de una variable que cambia un botón, no se ve igual que en pantalla. Replicas las selecciones de esas acciones; si depende de una variable, la cifra la confirma la persona.
+- Solo cifras agregadas. No lees un objeto con detalle de personas, clientes o documentos: lo que se lee entra a la conversación.
+- Leer una cifra no reemplaza ninguna puerta humana: `aplicado`, `publicado` y la cifra de la parte nueva los sigue diciendo la persona.
 
 ## Reglas duras
 
