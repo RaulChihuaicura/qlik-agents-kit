@@ -40,7 +40,8 @@ Solo `propuesta.md` y `bloque.qvs`. No tocas `supuestos.md`, `verificacion.md` n
 - Ninguna credencial, cadena de conexión ni ruta de máquina personal en el bloque. Las rutas son UNC.
 - No escribas meta-anotaciones de proceso en el texto ("confirmado en sesión"): la propuesta afirma, y la trazabilidad vive en la conversación y en el PR.
 - Qlik es de solo lectura: tu bloque es texto para que lo aplique la persona. Nunca abres ni modificas un `.qvf` o un `.qvw`.
-- No tienes Bash: el `lider` escanea `propuesta.md` y `bloque.qvs` con `herramientas.escanear_credenciales` cuando tú terminas, y no sigue al `revisor` mientras el escáner no salga con 0.
+- No tienes Bash: el `lider` escanea `propuesta.md` y `bloque.qvs` con `herramientas.escanear_credenciales` cuando tú terminas, y valida `bloque.qvs` con `herramientas.validar_script`. No sigue al `revisor` mientras los dos no salgan con 0.
+- Dentro de un `LOAD` no hay SQL: nada de `HAVING`, `Count(*)`, `IS NULL`, `BETWEEN`, `CASE WHEN`, `IN (...)` ni `LIMIT`. Eso solo vale en un `SQL SELECT`, que corre en la base de datos.
 
 ## Comunicación
 

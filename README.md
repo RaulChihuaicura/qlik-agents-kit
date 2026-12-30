@@ -14,9 +14,14 @@ El plugin es la herramienta. Tu trabajo vive en otra parte, en una **carpeta de 
 
 ## Instalación
 
-En PowerShell, con cualquiera de las dos fuentes. Desde una carpeta es una sola línea; desde GitHub son tres, porque antes hay que dejar guardada la credencial.
+**Desde GitHub.** Dentro de Claude Code, agrega el marketplace (una sola vez) e instala el plugin:
 
-**Desde GitHub:**
+```
+/plugin marketplace add RaulChihuaicura/qlik-agents-kit
+/plugin install qlik-agents-kit@qlik-agents-kit
+```
+
+O en una sola línea, desde PowerShell:
 
 ```powershell
 claude plugin install qlik-agents-kit --marketplace RaulChihuaicura/qlik-agents-kit
@@ -176,6 +181,17 @@ Compara script, variables, medidas maestras, objetos, modelo de datos y linaje d
 - Busca contraseñas y usuarios en cadenas de conexión, URLs con usuario y clave, tokens `Bearer`, encabezados `Authorization` y parámetros como `api_key` o `access_token`. En la carpeta `cambios/` además bloquea listas de identificadores, salvo en la extracción de la copia de trabajo (`cambios/NNN-*/extraccion-<lado>/`), que trae el script tal cual, igual que `modelos/`.
 - **Límite conocido:** si el valor de una contraseña lleva una comilla simple (por ejemplo, la contraseña `it's fine`), la redacción puede dejar visible la parte que sigue a la comilla. Revisa a mano cualquier cadena de conexión con contraseñas que tengan comillas.
 
+### Validar un script de carga
+
+```powershell
+& "${CLAUDE_PLUGIN_DATA}/venv/Scripts/python.exe" -m herramientas.validar_script cambios\<NNN-modelo-cambio>\bloque.qvs
+```
+
+- Busca dos clases de error que cortan la recarga y se ven sin los datos: SQL escrito dentro de un `LOAD` (`HAVING`, `Count(*)`, `IS NULL`, `BETWEEN`, `CASE WHEN`, `IN (...)`, `LIMIT`) y bloques `IF`, `FOR`, `SUB`, `DO` o `SWITCH` sin cerrar.
+- Sale con `0` si no encuentra nada, `1` si encuentra algo y `2` si no pudo leer un archivo. Cada hallazgo sale como `<ruta>:<línea> <regla>: <qué usar>`, y al final dice cuántos `LOAD` revisó.
+- No marca lo que va en un `SQL SELECT`, en un comentario, entre comillas o corchetes, ni en una tabla `Inline`.
+- **Límites conocidos:** no reemplaza una recarga. No comprueba que existan los campos ni las tablas, ni revisa paréntesis, comas o `;` faltantes. Un fragmento sin la palabra `LOAD` no se revisa por SQL, y no expande `$(...)` ni `$(Include=...)`.
+
 ## Cómo se trabaja con los agentes
 
 La sesión de Claude Code abierta en una carpeta de trabajo actúa como el `lider` (en una carpeta a pedido, desde que escribes `/qlik-agents-kit:lider`): las reglas del kit, que llegan con el plugin al abrir la sesión, lo exigen. Se le habla en lenguaje natural. Los agentes se cargan al abrir la sesión: después de instalar o actualizar el plugin, reinicia Claude Code.
@@ -192,7 +208,7 @@ La sesión de Claude Code abierta en una carpeta de trabajo actúa como el `lide
 
 En los dos modos:
 
-- "Quiero un cambio en <modelo>: <qué necesitas>": el `lider` crea la carpeta del cambio, te entrevista, el `analista` lee el script, el `verificador` mide los supuestos, el `redactor-cambio` escribe `propuesta.md` y `bloque.qvs`, y el `revisor` corre el checklist.
+- "Quiero un cambio en <modelo>: <qué necesitas>": el `lider` crea la carpeta del cambio, te entrevista, el `analista` lee el script, el `verificador` mide los supuestos, el `redactor-cambio` escribe `propuesta.md` y `bloque.qvs`, el `lider` escanea los dos y valida la sintaxis del bloque, y el `revisor` corre el checklist.
 - El `revisor` corre el checklist antes de aprobar, y `cambio avanzar … aprobado` no pasa con un ítem en `FALLA` ni con el veredicto `NO APLICAR`. Un supuesto refutado que aceptaste como limitación va en `## Limitaciones conocidas` de la propuesta, y el `revisor` lo marca `PASA CON LIMITACIÓN`.
 - "Ya apliqué el cambio en mi copia y recargué": solo tú lo dices. Antes de avanzar, el `lider` te pide una cifra de la parte nueva (la fila, la rama o el campo que agrega el cambio), porque las cifras de lo que no cambió no prueban que lo nuevo quedó puesto. Después pide la reextracción de la copia de trabajo, que corres tú en una terminal de PowerShell, y la compara.
 - "Confirmo las cifras en el front": cierra la verificación.
